@@ -1,0 +1,1 @@
+﻿global using MEHWAR.Core.Entities.Identity;
