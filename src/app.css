@@ -1,0 +1,272 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+* { @apply box-border; }
+
+body {
+  @apply m-0 [font-family:Cairo,_Arial,_sans-serif];
+}
+
+input, button { @apply [font:inherit]; }
+button { @apply cursor-pointer; }
+
+.login-page, .home-page, .upcoming {
+  --page-gutter: clamp(24px, 2.5vw, 48px);
+  --background: #f4f7fb;
+  --surface: #fff;
+  --input: #f8fafd;
+  --text: #0b2545;
+  --muted: #3e5673;
+  --border: #cbd8e8;
+  --orbit: #a7d6e8;
+  --orbit-strong: #6998ba;
+  --primary: #1b76d1;
+  --link: #1761ad;
+  --error: #a82432;
+  --error-background: #fff1f2;
+  --error-border: #e4939c;
+  --shadow: 0 12px 32px #0b254512;
+  @apply min-h-screen [background:var(--background)] text-[color:var(--text)];
+}
+
+[data-theme='dark'] {
+  @apply [color-scheme:dark];
+  --background: #0b2545;
+  --surface: #133b6b;
+  --input: #0f3058;
+  --text: #f4f7fb;
+  --muted: #b9cee8;
+  --border: #265894;
+  --orbit: #28557d;
+  --orbit-strong: #4276a0;
+  --link: #79d3ff;
+  --error: #ffb8bf;
+  --error-background: #4a263d;
+  --error-border: #b5697c;
+  --shadow: none;
+}
+
+a { @apply text-[color:var(--link)] font-bold; }
+a:hover { @apply underline; }
+
+:focus-visible {
+  @apply [outline:3px_solid_var(--link)] [outline-offset:3px];
+}
+
+.login-header {
+  @apply w-full mx-auto min-h-[80px] px-[var(--page-gutter)] [background:var(--surface)] [border-bottom:1px_solid_var(--border)] flex items-center justify-between gap-[16px];
+}
+
+.brand {
+  @apply flex items-center gap-[8px] [font-size:17px] font-extrabold [line-height:1.15];
+}
+
+.brand img { @apply block rounded-[8px]; }
+.brand small { @apply block text-[color:var(--link)] [font-size:10px] text-right; }
+
+.theme-button {
+  @apply inline-flex items-center gap-[8px] min-h-[44px] [padding:0_12px] [border:1px_solid_var(--border)] rounded-[10px] [background:var(--surface)] text-[color:var(--text)] [font-size:14px] font-bold;
+}
+
+.theme-button span { @apply [font-size:18px]; }
+
+.login-layout {
+  @apply relative isolate grid [grid-template-columns:minmax(0,_2fr)_minmax(0,_2.85fr)] items-center [gap:clamp(24px,_2.5vw,_48px)] w-full mx-auto [min-height:calc(100vh_-_80px)] py-8 px-[var(--page-gutter)];
+}
+
+.login-intro {
+  @apply grid items-center min-h-[408px] py-[32px];
+}
+
+.login-orbits {
+  @apply absolute [z-index:-1] [inset:0] [width:100vw] [max-width:100vw] [left:50%] [right:auto] [transform:translateX(-50%)] overflow-hidden pointer-events-none;
+}
+
+.login-page { @apply overflow-x-clip; }
+
+.orbit {
+  @apply absolute [top:42%] [left:73.5%] [border:1px_solid_var(--orbit)] rounded-full [aspect-ratio:1] [transform:translate(-50%,_-50%)];
+}
+
+.orbit-outer { @apply [width:min(81vw,_110dvh)]; }
+.orbit-middle { @apply [width:min(59.5vw,_81dvh)] border-[var(--orbit-strong)]; }
+.orbit-inner { @apply [width:min(37.5vw,_51dvh)] [border-style:dashed]; }
+.orbit-form { @apply [top:78%] [left:22%] [width:min(28vw,_38dvh)] [border-style:dashed] border-[var(--orbit-strong)]; }
+
+.intro-content { @apply w-full text-start; }
+.intro-content h2 { @apply m-0 [font-size:clamp(32px,_4vw,_56px)] [line-height:1.2]; }
+.intro-badge {
+  @apply inline-flex items-center gap-[6px] [margin:0_0_16px] [padding:2px_12px] [border:1px_solid_var(--border)] rounded-full [background:var(--surface)] [font-size:14px] font-extrabold;
+}
+
+.intro-badge img, .feature-icon img { @apply w-[20px] h-[20px]; }
+.intro-description { @apply text-[color:var(--muted)] [line-height:1.6] [margin:16px_0_24px]; }
+.intro-features { @apply grid gap-[8px] list-none m-0 p-0; }
+
+.intro-features li {
+  @apply flex items-center gap-[8px] [padding:7px_12px] [border:1px_solid_var(--border)] rounded-[12px] [background:var(--surface)] [line-height:1.35];
+}
+
+.feature-icon {
+  @apply grid place-items-center [flex:0_0_36px] h-[36px] rounded-[10px] [background:#e9eff7];
+}
+
+.feature-icon-walk { @apply [background:#f4a236]; }
+.intro-features strong, .intro-features small { @apply block; }
+.intro-features small { @apply text-[color:var(--muted)] [font-size:14px]; }
+
+.login-card {
+  @apply p-[32px] [background:var(--surface)] [border:1px_solid_var(--border)] rounded-[16px] [box-shadow:var(--shadow)];
+}
+
+.login-card h1 { @apply m-0 [font-size:30px] [line-height:1.4]; }
+.login-description { @apply [margin:8px_0_24px] text-[color:var(--muted)] [font-size:15px]; }
+
+.login-card fieldset {
+  @apply grid gap-[16px] [min-width:0] m-0 p-0 [border:0];
+}
+
+.form-field { @apply grid gap-[6px]; }
+.form-field label { @apply font-bold; }
+
+.form-field input, .form-field select {
+  @apply min-h-[48px] w-full [padding:8px_12px] [border:1px_solid_var(--border)] rounded-[10px] [background:var(--input)] text-[color:var(--text)] text-right;
+}
+
+.form-field input::placeholder { @apply text-[color:var(--muted)] [font-size:14px]; }
+.form-field input[aria-invalid='true'] { @apply border-[var(--error-border)]; }
+.password-label { @apply flex justify-between flex-wrap [gap:4px_8px]; }
+.password-label a { @apply [font-size:14px]; }
+.password-field { @apply relative; }
+.password-field input { @apply pl-[74px]; }
+
+.password-field button {
+  @apply absolute [inset:2px_auto_2px_4px] [min-width:62px] [border:0] rounded-[8px] bg-transparent text-[color:var(--link)] [font-size:14px] font-bold;
+}
+
+.remember-me { @apply flex items-center gap-[8px] w-fit min-h-[44px] [font-size:14px]; }
+.remember-me input { @apply w-[18px] h-[18px] m-0 [accent-color:var(--primary)]; }
+
+.submit-button, .guest-link {
+  @apply flex items-center justify-center gap-[8px] min-h-[48px] [padding:6px_12px] rounded-[10px] font-extrabold;
+}
+
+.submit-button { @apply [border:0] [background:var(--primary)] text-[#fff]; }
+.submit-button:hover:not(:disabled) { @apply [background:#1566b8]; }
+.submit-button:disabled { @apply [opacity:.78] cursor-wait; }
+
+.login-error {
+  @apply [margin:0_0_16px] [padding:8px_12px] [border:1px_solid_var(--error-border)] rounded-[10px] [background:var(--error-background)] text-[color:var(--error)] [font-size:14px] font-bold;
+}
+
+.divider { @apply flex items-center gap-[12px] my-[14px] text-[color:var(--muted)] [font-size:14px]; }
+.divider::before, .divider::after { @apply [content:''] flex-1 h-[1px] [background:var(--border)]; }
+.guest-link { @apply [border:1px_solid_var(--border)] text-[color:var(--text)] no-underline; }
+.guest-link:hover { @apply [background:var(--input)]; }
+.register-link { @apply [margin:16px_0_0] text-center text-[color:var(--muted)] [font-size:14px]; }
+
+.spinner {
+  @apply w-[17px] h-[17px] [border:2px_solid_#ffffff60] [border-top-color:white] rounded-full [animation:spin_.75s_linear_infinite];
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { @apply animate-none; } }
+
+.sr-only {
+  @apply absolute w-[1px] h-[1px] overflow-hidden [clip-path:inset(50%)] whitespace-nowrap;
+}
+
+.upcoming { @apply [padding:48px_24px] text-center; }
+
+@media (max-width: 760px) {
+  .login-header { @apply min-h-[64px]; }
+  .brand img { @apply w-[36px] h-[36px]; }
+  .login-layout {
+    @apply [grid-template-columns:minmax(0,_480px)] justify-center [align-items:start] [min-height:auto] [padding-block:16px_32px];
+  }
+  .login-intro, .login-orbits { @apply hidden; }
+  .login-card { @apply p-[24px]; }
+  .login-card h1 { @apply [font-size:26px]; }
+}
+
+@media (max-width: 380px) {
+  .login-page, .home-page { --page-gutter: 12px; }
+  .login-card { @apply p-[16px]; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-page,
+  .login-card,
+  .login-orbits .orbit,
+  .login-page input,
+  .login-page button,
+  .login-page a {
+    @apply [transition:background-color_220ms_ease,_color_220ms_ease,_border-color_220ms_ease,_box-shadow_220ms_ease,_opacity_160ms_ease];
+  }
+
+  .login-card, .intro-content {
+    @apply [animation:enter_300ms_ease-out_both];
+  }
+
+  .login-error {
+    @apply [animation:enter_180ms_ease-out_both];
+  }
+
+  @keyframes enter {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+.auth-switch {
+  @apply relative isolate grid [grid-template-columns:repeat(2,_1fr)] p-[4px] mb-[20px] [border:1px_solid_var(--border)] rounded-full [background:var(--input)];
+}
+
+.auth-switch a {
+  @apply grid place-items-center min-h-[40px] rounded-full text-center no-underline [font-size:14px];
+}
+
+.auth-switch a:hover { @apply underline; }
+.auth-switch::before {
+  @apply [content:''] absolute [z-index:-1] [inset:4px_4px_4px_auto] [width:calc((100%_-_8px)_/_2)] [border-radius:inherit] [background:var(--primary)] pointer-events-none;
+}
+
+.auth-switch[data-page='register']::before { @apply [transform:translateX(-100%)]; }
+.auth-switch [aria-current='page'] { @apply [color:white]; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-switch::before { @apply [transition:transform_280ms_cubic-bezier(.22,_.75,_.25,_1)]; }
+  .auth-panel:not([hidden]) { @apply [animation:enter_180ms_ease-out_both]; }
+}
+
+.login-card .role-options {
+  @apply [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-[8px];
+}
+
+.role-option {
+  @apply grid [align-content:start] [justify-items:start] gap-[4px] p-[8px] [border:1px_solid_var(--border)] rounded-[10px] [background:var(--input)] cursor-pointer;
+}
+
+.role-option:has(:checked) { @apply border-[var(--link)] [box-shadow:inset_0_0_0_1px_var(--link)]; }
+.role-option input { @apply m-0 [accent-color:var(--primary)]; }
+.role-option small, .form-field small { @apply text-[color:var(--muted)] [font-size:14px]; }
+.form-field small.field-error { @apply text-[color:var(--error)]; }
+.register-fields { @apply grid gap-[16px]; }
+
+.phone-field { @apply flex items-center gap-[8px]; }
+.phone-field span { @apply text-[color:var(--muted)]; }
+.phone-field input { @apply [min-width:0] text-left; }
+
+.register-success { @apply text-center; }
+.register-success .submit-button { @apply mt-[24px] no-underline; }
+
+@media (max-width: 420px) {
+  .login-card .role-options { @apply [grid-template-columns:1fr]; }
+}
+.ui-icon {
+  @apply inline-block size-5 shrink-0 bg-current align-middle;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
