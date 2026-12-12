@@ -47,4 +47,16 @@ public class Service
     public ServiceCategory ServiceCategory { get; set; } = null!;
 
     public City City { get; set; } = null!;
+    //public int? WalkingMinutesToUniversity { get; set; }
+
+    public bool IsVerified { get; set; } = false;
+
+    public DateTime? VerifiedAt { get; set; }
+
+    // تاغات مفصولة بفاصلة: "واي فاي,أجواء هادية,مقابس كهرباء"
+    public string? Tags { get; set; }
+
+    public TimeOnly? OpenTime { get; set; }
+
+    public TimeOnly? CloseTime { get; set; }
 }

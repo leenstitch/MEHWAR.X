@@ -352,6 +352,10 @@ public class ApplicationDbContext
                 t.HasCheckConstraint(
                     "CK_HousingListing_MonthlyPrice",
                     "[MonthlyPrice] >= 0");
+
+                t.HasCheckConstraint(
+        "CK_HousingListing_WalkingMinutes",
+        "[WalkingMinutesToUniversity] IS NULL OR [WalkingMinutesToUniversity] >= 0");
             });
 
             entity.HasIndex(h => h.OwnerId);
@@ -676,6 +680,18 @@ public class ApplicationDbContext
                 .WithMany(sc => sc.Services)
                 .HasForeignKey(s => s.ServiceCategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.Property(s => s.Tags)
+    .HasMaxLength(500);
+
+            entity.Property(s => s.IsVerified)
+                .HasDefaultValue(false);
+            //entity.ToTable(t =>
+            //{
+            //    t.HasCheckConstraint(
+            //        "CK_Service_WalkingMinutes",
+            //        "[WalkingMinutesToUniversity] IS NULL OR [WalkingMinutesToUniversity] >= 0");
+            //});
         });
     }
 }

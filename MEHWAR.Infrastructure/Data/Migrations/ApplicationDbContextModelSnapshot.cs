@@ -281,6 +281,9 @@ namespace MEHWARX.Data.Migrations
                     b.Property<DateTime?>("VerifiedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("WalkingMinutesToUniversity")
+                        .HasColumnType("int");
+
                     b.HasKey("HousingId");
 
                     b.HasIndex("CityId");
@@ -300,6 +303,8 @@ namespace MEHWARX.Data.Migrations
                     b.ToTable("HousingListings", t =>
                         {
                             t.HasCheckConstraint("CK_HousingListing_MonthlyPrice", "[MonthlyPrice] >= 0");
+
+                            t.HasCheckConstraint("CK_HousingListing_WalkingMinutes", "[WalkingMinutesToUniversity] IS NULL OR [WalkingMinutesToUniversity] >= 0");
                         });
                 });
 
@@ -595,6 +600,9 @@ namespace MEHWARX.Data.Migrations
                     b.Property<int>("CityId")
                         .HasColumnType("int");
 
+                    b.Property<TimeOnly?>("CloseTime")
+                        .HasColumnType("time");
+
                     b.Property<string>("ContactPhone")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -626,10 +634,18 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("IsVerified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<TimeOnly?>("OpenTime")
+                        .HasColumnType("time");
 
                     b.Property<int>("ProviderId")
                         .HasColumnType("int");
@@ -646,7 +662,14 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(1);
 
+                    b.Property<string>("Tags")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("VerifiedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("WorkingHours")

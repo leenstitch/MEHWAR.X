@@ -39,6 +39,7 @@ public class HousingListing
     public bool IsHiddenByAdmin { get; set; } = false;
 
     public bool IsFeatured { get; set; } = false;
+    public int? WalkingMinutesToUniversity { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

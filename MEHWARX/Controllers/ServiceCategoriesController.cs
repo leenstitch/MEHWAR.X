@@ -1,5 +1,5 @@
 ﻿
-using MEHWAR.Application.DTOs.Service;
+using MEHWAR.Application.DTOs.Home;
 using MEHWAR.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Mvc;
 

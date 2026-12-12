@@ -2,6 +2,8 @@
 using MEHWAR.Application.Interfaces.Repositories;
 using MEHWAR.Application.Interfaces.Services;
 using MEHWAR.Application.Services;
+using MEHWAR.Core.Interfaces.Repositories;
+using MEHWAR.Core.Interfaces.Services;
 using MEHWAR.Infrastructure.Repositories;
 using MEHWAR.Infrastructure.Services;
 
@@ -26,6 +28,13 @@ public static class DependencyInjection
         services.AddScoped<IAuthRepository, AuthRepository>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IAuthService, AuthService>();
+        // Housing
+        services.AddScoped<IHousingRepository, HousingRepository>();
+        services.AddScoped<IHousingService, HousingService>();
+
+        // Services
+        services.AddScoped<IServiceRepository, ServiceRepository>();
+        services.AddScoped<IServiceListingService, ServiceListingService>();
 
         return services;
     }

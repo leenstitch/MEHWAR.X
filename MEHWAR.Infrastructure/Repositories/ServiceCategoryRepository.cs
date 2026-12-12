@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
-using MEHWAR.Application.DTOs.Service;
+using MEHWAR.Application.DTOs.Home;
 namespace MEHWAR.Infrastructure.Repositories
 {
     public class ServiceCategoryRepository : IServiceCategoryRepository
