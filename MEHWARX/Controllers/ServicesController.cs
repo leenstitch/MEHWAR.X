@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace MEHWAR.API.Controllers;
 
 [ApiController]
-[Route("api/services")]
+[Route("api/v1/services")]
 public class ServicesController : ControllerBase
 {
     private readonly IServiceListingService _serviceListingService;
