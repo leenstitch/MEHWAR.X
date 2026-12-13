@@ -38,6 +38,9 @@ public static class DependencyInjection
         //services.AddScoped<IHousingDraftService, HousingDraftService>();
         //services.AddScoped<IImageStorageService, CloudinaryImageStorageService>();
         services.AddScoped<IHousingDraftRepository, HousingDraftRepository>();
+        // Users
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IUserService, UserService>();
 
         return services;
     }
