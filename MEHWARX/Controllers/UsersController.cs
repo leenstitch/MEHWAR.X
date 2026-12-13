@@ -24,7 +24,7 @@ public class UsersController : ControllerBase
         // ASP.NET أحياناً بحوّل sub إلى NameIdentifier
         var sub = User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        if (!Guid.TryParse(sub, out var userId))
+        if (!int.TryParse(sub, out var userId))
         {
             return Unauthorized();
         }

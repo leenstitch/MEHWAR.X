@@ -14,11 +14,11 @@ public class UserRepository : IUserRepository
         _context = context;
     }
 
-    public async Task<CurrentUserDto?> GetCurrentUserAsync(Guid userId)
+    public async Task<CurrentUserDto?> GetCurrentUserAsync(int userId)
     {
         return await _context.Users
             .AsNoTracking()
-            .Where(u => u.Id == userId)
+           .Where(u => u.Id == userId)
             .Select(u => new CurrentUserDto
             {
                 UserId = u.Id,

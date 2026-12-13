@@ -13,7 +13,7 @@ public class UserService : IUserService
         _userRepository = userRepository;
     }
 
-    public Task<CurrentUserDto?> GetCurrentUserAsync(Guid userId)
+    public Task<CurrentUserDto?> GetCurrentUserAsync(int userId)
     {
         return _userRepository.GetCurrentUserAsync(userId);
     }

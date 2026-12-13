@@ -4,5 +4,5 @@ namespace MEHWAR.Application.Interfaces.Services;
 
 public interface IUserService
 {
-    Task<CurrentUserDto?> GetCurrentUserAsync(Guid userId);
+    Task<CurrentUserDto?> GetCurrentUserAsync(int userId);
 }
