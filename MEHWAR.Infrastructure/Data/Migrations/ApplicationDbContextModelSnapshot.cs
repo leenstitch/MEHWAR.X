@@ -200,6 +200,9 @@ namespace MEHWARX.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("HousingId"));
 
+                    b.Property<DateTime?>("AvailableFrom")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("CityId")
                         .HasColumnType("int");
 
@@ -212,7 +215,6 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
-                        .IsRequired()
                         .HasMaxLength(3000)
                         .HasColumnType("nvarchar(3000)");
 
@@ -231,6 +233,18 @@ namespace MEHWARX.Data.Migrations
 
                     b.Property<int>("HousingTypeId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IncludesBills")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IncludesHeating")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IncludesInternet")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IncludesWater")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsFeatured")
                         .ValueGeneratedOnAdd()
@@ -634,6 +648,9 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("IsHiddenByProvider")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsVerified")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -646,6 +663,9 @@ namespace MEHWARX.Data.Migrations
 
                     b.Property<TimeOnly?>("OpenTime")
                         .HasColumnType("time");
+
+                    b.Property<int?>("PriceLevel")
+                        .HasColumnType("int");
 
                     b.Property<int>("ProviderId")
                         .HasColumnType("int");
@@ -666,11 +686,17 @@ namespace MEHWARX.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int?>("UniversityId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("VerifiedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("WalkingMinutesToUniversity")
+                        .HasColumnType("int");
 
                     b.Property<string>("WorkingHours")
                         .HasMaxLength(300)
@@ -685,6 +711,8 @@ namespace MEHWARX.Data.Migrations
                     b.HasIndex("ServiceCategoryId");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("UniversityId");
 
                     b.HasIndex("IsFeatured", "Status", "IsHiddenByAdmin");
 
@@ -1155,11 +1183,17 @@ namespace MEHWARX.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("MEHWAR.Core.Entities.University", "University")
+                        .WithMany()
+                        .HasForeignKey("UniversityId");
+
                     b.Navigation("City");
 
                     b.Navigation("Provider");
 
                     b.Navigation("ServiceCategory");
+
+                    b.Navigation("University");
                 });
 
             modelBuilder.Entity("MEHWAR.Core.Entities.SharedHousingListing", b =>

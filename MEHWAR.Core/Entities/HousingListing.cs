@@ -10,9 +10,9 @@ public class HousingListing
 
     public int OwnerId { get; set; }
 
-    public string Title { get; set; } = null!;
+    public string ? Title { get; set; } = null!;
 
-    public string Description { get; set; } = null!;
+    public string? Description { get; set; } = null!;
 
     public string? Notes { get; set; }
 
@@ -32,7 +32,12 @@ public class HousingListing
 
     public bool IsFurnished { get; set; }
 
-    public string ContactPhone { get; set; } = null!;
+    public string ? ContactPhone { get; set; } = null!;
+    public DateTime? AvailableFrom { get; set; }
+    public bool IncludesBills { get; set; }
+    public bool IncludesInternet { get; set; }
+    public bool IncludesWater { get; set; }
+    public bool IncludesHeating { get; set; }
 
     public ListingStatus Status { get; set; } = ListingStatus.Active;
 

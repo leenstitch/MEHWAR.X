@@ -1,6 +1,7 @@
 ﻿
 using MEHWAR.Core.Entities.Identity;
 using MEHWAR.Core.Enums;
+using System.Diagnostics;
 
 namespace MEHWAR.Core.Entities;
 
@@ -59,4 +60,14 @@ public class Service
     public TimeOnly? OpenTime { get; set; }
 
     public TimeOnly? CloseTime { get; set; }
+   
+
+    public int? UniversityId { get; set; }
+    public University? University { get; set; }
+
+    public int? WalkingMinutesToUniversity { get; set; }
+
+    public PriceLevel? PriceLevel { get; set; }
+
+    public bool IsHiddenByProvider { get; set; } = false;
 }
