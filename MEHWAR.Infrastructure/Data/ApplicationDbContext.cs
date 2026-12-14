@@ -312,17 +312,16 @@ public class ApplicationDbContext
 
             entity.Property(h => h.GeneralAddress)
                 .HasMaxLength(300)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(h => h.DetailedAddress)
                 .HasMaxLength(500);
 
             entity.Property(h => h.MonthlyPrice)
                 .HasColumnType("decimal(10,2)");
-
             entity.Property(h => h.ContactPhone)
                 .HasMaxLength(30)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(h => h.GenderType)
                 .HasConversion<int>()
@@ -433,7 +432,7 @@ public class ApplicationDbContext
                 .HasMaxLength(100);
 
             entity.Property(r => r.Capacity)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(r => r.OccupiedCount)
                 .HasDefaultValue(0);
@@ -489,11 +488,11 @@ public class ApplicationDbContext
 
             entity.Property(i => i.ImageUrl)
                 .HasMaxLength(1000)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(i => i.PublicId)
                 .HasMaxLength(300)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(i => i.IsCover)
                 .HasDefaultValue(false);

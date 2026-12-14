@@ -8,21 +8,21 @@ public class HousingRoom
 
     public string? RoomName { get; set; }
 
-    public int Capacity { get; set; }
+    public int ?Capacity { get; set; }
 
-    public int OccupiedCount { get; set; } = 0;
+    public int? OccupiedCount { get; set; } = 0;
 
     public bool IsReservedAsWhole { get; set; } = false;
 
-    public int BedsCount { get; set; }
+    public int ?BedsCount { get; set; }
 
-    public int WardrobesCount { get; set; }
+    public int? WardrobesCount { get; set; }
 
-    public int DesksCount { get; set; }
+    public int ?DesksCount { get; set; }
 
-    public int DeskChairsCount { get; set; }
+    public int? DeskChairsCount { get; set; }
 
-    public int ClothesRacksCount { get; set; }
+    public int ?ClothesRacksCount { get; set; }
 
     public bool HasPrivateBathroom { get; set; }
 
@@ -41,5 +41,5 @@ public class HousingRoom
     // Calculated Property - Not Stored in Database
 
     public int AvailableSpots =>
-        IsReservedAsWhole ? 0 : Capacity - OccupiedCount;
+        (int)(IsReservedAsWhole ? 0 : Capacity - OccupiedCount);
 }

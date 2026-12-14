@@ -6,11 +6,11 @@ public class HousingDetails
 {
     public int HousingId { get; set; }
 
-    public int BuildingFloorsCount { get; set; }
+    public int ?BuildingFloorsCount { get; set; }
 
-    public int UnitFloorNumber { get; set; }
+    public int ?UnitFloorNumber { get; set; }
 
-    public int BuildingApartmentsCount { get; set; }
+    public int? BuildingApartmentsCount { get; set; }
 
     public bool HasSecurity { get; set; }
 
@@ -22,9 +22,9 @@ public class HousingDetails
 
     public decimal? AreaSqm { get; set; }
 
-    public int BathroomsCount { get; set; }
+    public int? BathroomsCount { get; set; }
 
-    public int LivingRoomsCount { get; set; }
+    public int ?LivingRoomsCount { get; set; }
 
     // Navigation Property
 

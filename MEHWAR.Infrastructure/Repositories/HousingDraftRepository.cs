@@ -1,4 +1,5 @@
 ﻿using MEHWAR.Core.Entities;
+using MEHWAR.Core.Enums;
 using MEHWAR.Core.Interfaces.Repositories;
 using MEHWAR.Core.Models;
 using MEHWAR.Infrastructure.Data;
@@ -24,6 +25,14 @@ public class HousingDraftRepository : IHousingDraftRepository
             .Include(x => x.HousingAmenities)
             .Include(x => x.Images)
             .FirstOrDefaultAsync(x => x.HousingId == id && x.OwnerId == ownerId, ct);
+
+    public Task<int?> GetLatestDraftIdAsync(int ownerId, CancellationToken ct)
+        => _db.HousingListings
+            .AsNoTracking()
+            .Where(x => x.OwnerId == ownerId && x.Status == ListingStatus.Draft)
+            .OrderByDescending(x => x.UpdatedAt ?? x.CreatedAt)
+            .Select(x => (int?)x.HousingId)
+            .FirstOrDefaultAsync(ct);
 
     public void Add(HousingListing housing) => _db.HousingListings.Add(housing);
 

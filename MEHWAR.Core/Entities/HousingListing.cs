@@ -22,9 +22,9 @@ public class HousingListing
 
     public int HousingTypeId { get; set; }
 
-    public string GeneralAddress { get; set; } = null!;
+    public string ? GeneralAddress { get; set; } = null!;
 
-    public string DetailedAddress { get; set; } = null!;
+    public string ? DetailedAddress { get; set; } = null!;
 
     public decimal MonthlyPrice { get; set; }
 
@@ -32,7 +32,7 @@ public class HousingListing
 
     public bool IsFurnished { get; set; }
 
-    public string ? ContactPhone { get; set; } = null!;
+    public string ? ContactPhone { get; set; } 
     public DateTime? AvailableFrom { get; set; }
     public bool IncludesBills { get; set; }
     public bool IncludesInternet { get; set; }

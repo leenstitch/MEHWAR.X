@@ -13,10 +13,26 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MEHWARX.Extensions;
-
+using Microsoft.OpenApi;
+using CloudinaryDotNet;
+using MEHWAR.Infrastructure.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
+
+var cloudinarySettings = config
+    .GetSection("Cloudinary")
+    .Get<CloudinarySettings>()
+    ?? throw new InvalidOperationException("Cloudinary settings are missing.");
+
+var cloudinaryAccount = new Account(
+    cloudinarySettings.CloudName,
+    cloudinarySettings.ApiKey,
+    cloudinarySettings.ApiSecret);
+
+var cloudinary = new Cloudinary(cloudinaryAccount);
+
+builder.Services.AddSingleton(cloudinary);
 var connectionString = config.GetConnectionString("DefaultConnection");
 
 builder.Services.AddCors(options =>
@@ -81,7 +97,26 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter your JWT token."
+    });
+
+    options.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+        });
+});
+
 
 var app = builder.Build();
 //using (var scope = app.Services.CreateScope())

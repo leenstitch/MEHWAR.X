@@ -107,13 +107,13 @@ namespace MEHWARX.Data.Migrations
                     b.Property<decimal?>("AreaSqm")
                         .HasColumnType("decimal(8,2)");
 
-                    b.Property<int>("BathroomsCount")
+                    b.Property<int?>("BathroomsCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("BuildingApartmentsCount")
+                    b.Property<int?>("BuildingApartmentsCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("BuildingFloorsCount")
+                    b.Property<int?>("BuildingFloorsCount")
                         .HasColumnType("int");
 
                     b.Property<bool>("HasElevator")
@@ -125,10 +125,10 @@ namespace MEHWARX.Data.Migrations
                     b.Property<bool>("HasSecurity")
                         .HasColumnType("bit");
 
-                    b.Property<int>("LivingRoomsCount")
+                    b.Property<int?>("LivingRoomsCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("UnitFloorNumber")
+                    b.Property<int?>("UnitFloorNumber")
                         .HasColumnType("int");
 
                     b.Property<int?>("YearBuilt")
@@ -158,7 +158,7 @@ namespace MEHWARX.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ImageId"));
 
-                    b.Property<int>("DisplayOrder")
+                    b.Property<int?>("DisplayOrder")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(0);
@@ -167,7 +167,6 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("ImageUrl")
-                        .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
@@ -177,7 +176,6 @@ namespace MEHWARX.Data.Migrations
                         .HasDefaultValue(false);
 
                     b.Property<string>("PublicId")
-                        .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
@@ -207,7 +205,6 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("ContactPhone")
-                        .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
@@ -219,7 +216,6 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("nvarchar(3000)");
 
                     b.Property<string>("DetailedAddress")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
@@ -227,7 +223,6 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("GeneralAddress")
-                        .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
@@ -330,19 +325,19 @@ namespace MEHWARX.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RoomId"));
 
-                    b.Property<int>("BedsCount")
+                    b.Property<int?>("BedsCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("Capacity")
+                    b.Property<int?>("Capacity")
                         .HasColumnType("int");
 
-                    b.Property<int>("ClothesRacksCount")
+                    b.Property<int?>("ClothesRacksCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("DeskChairsCount")
+                    b.Property<int?>("DeskChairsCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("DesksCount")
+                    b.Property<int?>("DesksCount")
                         .HasColumnType("int");
 
                     b.Property<bool>("HasAC")
@@ -368,7 +363,7 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<int>("OccupiedCount")
+                    b.Property<int?>("OccupiedCount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(0);
@@ -377,7 +372,7 @@ namespace MEHWARX.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("WardrobesCount")
+                    b.Property<int?>("WardrobesCount")
                         .HasColumnType("int");
 
                     b.HasKey("RoomId");

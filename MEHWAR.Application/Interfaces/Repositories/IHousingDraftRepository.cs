@@ -8,6 +8,7 @@ public interface IHousingDraftRepository
     // السكن
     Task<HousingListing?> GetByIdAsync(int id, CancellationToken ct);                    // مع tracking للتعديل
     Task<HousingListing?> GetFullAsync(int id, int ownerId, CancellationToken ct);       // للقراءة مع كل العلاقات
+    Task<int?> GetLatestDraftIdAsync(int ownerId, CancellationToken ct);                 // آخر مسودة للمستخدم
     void Add(HousingListing housing);
 
     // التحقق من وجود القيم المرجعية
@@ -39,4 +40,5 @@ public interface IHousingDraftRepository
     Task<DraftProgress?> GetProgressAsync(int housingId, CancellationToken ct);
 
     Task SaveChangesAsync(CancellationToken ct);
+
 }

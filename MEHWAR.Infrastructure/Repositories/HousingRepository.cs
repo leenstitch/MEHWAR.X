@@ -42,7 +42,7 @@ public class HousingRepository : IHousingRepository
                     .Where(i => i.IsCover)
                     .Select(i => i.ImageUrl)
                     .FirstOrDefault(),
-                AvailableSpots = h.Rooms.Sum(r => r.Capacity - r.OccupiedCount)
+                AvailableSpots = (int)h.Rooms.Sum(r => r.Capacity - r.OccupiedCount)
             })
             .ToListAsync(ct);
 }

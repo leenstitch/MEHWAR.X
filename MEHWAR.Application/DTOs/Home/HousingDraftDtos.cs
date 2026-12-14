@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using MEHWAR.Core.Enums;
 
-namespace MEHWAR.Application.DTOs.Housing;
+namespace MEHWAR.Application.DTOs.Home;
 
 // ---------- المرحلة 1: الأساسيات ----------
 public class SaveBasicsRequest
@@ -40,11 +40,11 @@ public class SaveBuildingRequest
 {
     [Range(1900, 2100)] public int? YearBuilt { get; set; }
     [Range(1, 10000)] public decimal AreaSqm { get; set; }
-    [Range(0, 100)] public int UnitFloorNumber { get; set; }
-    [Range(1, 100)] public int BuildingFloorsCount { get; set; }
-    [Range(1, 1000)] public int BuildingApartmentsCount { get; set; }
-    [Range(0, 20)] public int BathroomsCount { get; set; }
-    [Range(0, 10)] public int LivingRoomsCount { get; set; }
+    [Range(0, 100)] public int ?UnitFloorNumber { get; set; }
+    [Range(1, 100)] public int ?BuildingFloorsCount { get; set; }
+    [Range(1, 1000)] public int ?BuildingApartmentsCount { get; set; }
+    [Range(0, 20)] public int? BathroomsCount { get; set; }
+    [Range(0, 10)] public int? LivingRoomsCount { get; set; }
 
     public bool HasElevator { get; set; }
     public bool HasParking { get; set; }
@@ -55,15 +55,15 @@ public class SaveBuildingRequest
 public class RoomInput
 {
     [StringLength(50)] public string? RoomName { get; set; }
-    [Range(1, 20)] public int Capacity { get; set; }
-    [Range(0, 20)] public int AvailableSpots { get; set; }
+    [Range(1, 20)] public int? Capacity { get; set; }
+    [Range(0, 20)] public int? AvailableSpots { get; set; }
     public bool IsReservedAsWhole { get; set; }
 
-    [Range(0, 20)] public int BedsCount { get; set; }
-    [Range(0, 20)] public int WardrobesCount { get; set; }
-    [Range(0, 20)] public int DesksCount { get; set; }
-    [Range(0, 20)] public int DeskChairsCount { get; set; }
-    [Range(0, 20)] public int ClothesRacksCount { get; set; }
+    [Range(0, 20)] public int? BedsCount { get; set; }
+    [Range(0, 20)] public int? WardrobesCount { get; set; }
+    [Range(0, 20)] public int? DesksCount { get; set; }
+    [Range(0, 20)] public int? DeskChairsCount { get; set; }
+    [Range(0, 20)] public int? ClothesRacksCount { get; set; }
 
     public bool HasPrivateBathroom { get; set; }
     public bool HasWindow { get; set; }
@@ -71,10 +71,13 @@ public class RoomInput
     public bool HasAC { get; set; }
     public bool HasHeating { get; set; }
 }
-
+public class UpdateRoomAvailabilityRequest
+{
+    [Range(0, 20)] public int AvailableSpots { get; set; }
+    public bool IsReservedAsWhole { get; set; }
+}
 public class SaveRoomsRequest
 {
-    [MaxLength(20)]
     public List<RoomInput> Rooms { get; set; } = new();
 }
 
@@ -105,13 +108,23 @@ public class ReorderImagesRequest
     [Required] public List<int> ImageIds { get; set; } = new();   // بالترتيب الجديد
     public int CoverImageId { get; set; }
 }
+public class SetVisibilityRequest
+{
+    public bool IsVisible { get; set; }
+}
 
+public class HousingVisibilityDto
+{
+    public int HousingId { get; set; }
+    public ListingStatus Status { get; set; }       // 1 ظاهر | 2 مخفي من صاحب السكن
+    public bool IsHiddenByAdmin { get; set; }
+}
 public class HousingImageDto
 {
     public int ImageId { get; set; }
-    public string ImageUrl { get; set; } = null!;
+    public string ?ImageUrl { get; set; } = null!;
     public bool IsCover { get; set; }
-    public int DisplayOrder { get; set; }
+    public int ?DisplayOrder { get; set; }
 }
 
 // ---------- الردود ----------
@@ -144,4 +157,53 @@ public class HousingDraftDto
     public string? ContactPhone { get; set; }
 
     public DraftStatusDto Progress { get; set; } = null!;
+}
+public class AmenityDto
+{
+    public int AmenityId { get; set; }
+    public string Name { get; set; } = null!;
+}
+
+public class HousingFullDto
+{
+    public int HousingId { get; set; }
+    public string Title { get; set; } = null!;
+    public string? Notes { get; set; }
+
+    public decimal MonthlyPrice { get; set; }
+    public DateTime? AvailableFrom { get; set; }
+    public GenderType GenderType { get; set; }
+    public bool IsFurnished { get; set; }
+    public int? WalkingMinutesToUniversity { get; set; }
+
+    public int CityId { get; set; }
+    public string CityName { get; set; } = null!;
+    public int UniversityId { get; set; }
+    public string UniversityName { get; set; } = null!;
+    public string GeneralAddress { get; set; } = null!;
+
+    public int HousingTypeId { get; set; }
+    public string HousingTypeName { get; set; } = null!;
+
+    public bool IncludesBills { get; set; }
+    public bool IncludesWater { get; set; }
+    public bool IncludesInternet { get; set; }
+    public bool IncludesHeating { get; set; }
+
+    public string ContactPhone { get; set; } = null!;
+    public bool IsVerified { get; set; }
+    public bool IsFeatured { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    public SaveBuildingRequest? Building { get; set; }
+    public List<RoomDto> Rooms { get; set; } = new();
+    public int TotalAvailableSpots { get; set; }
+    public List<AmenityDto> Amenities { get; set; } = new();
+    public List<HousingImageDto> Images { get; set; } = new();
+
+    // ---- للمالك ----
+    public bool IsOwner { get; set; }
+    public bool CanEdit { get; set; }                 // مالك + مش موثق
+    public ListingStatus Status { get; set; }
+    public bool IsHiddenByAdmin { get; set; }
 }
