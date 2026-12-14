@@ -1,5 +1,4 @@
-﻿
-using MEHWAR.Application.DTOs.Auth;
+﻿using MEHWAR.Application.DTOs.Auth;
 
 namespace MEHWAR.Application.Interfaces.Services;
 
@@ -15,21 +14,9 @@ public interface IAuthService
 
     Task<AuthResult> RefreshAsync(string refreshToken);
 
+    // Logs out the current device only (revokes the given refresh token)
+    Task LogoutCurrentAsync(string refreshToken);
+
+    // Logs out every device (revokes all refresh tokens + bumps TokenVersion)
     Task LogoutAsync(int userId);
 }
-
-
-
-//using MEHWAR.Application.DTOs.Auth;
-
-//namespace MEHWAR.Application.Interfaces.Services;
-
-//public interface IAuthService
-//{
-//    Task<AuthResponse> RegisterStudentAsync(RegisterStudentRequest request);
-//    Task<AuthResponse> RegisterOwnerAsync(RegisterOwnerRequest request);
-//    Task<AuthResponse> RegisterProviderAsync(RegisterProviderRequest request);
-//    Task<AuthResponse> LoginAsync(LoginRequest request);
-//    Task<AuthResponse> RefreshAsync(RefreshTokenRequest request);
-//    Task LogoutAsync(int userId);
-//}

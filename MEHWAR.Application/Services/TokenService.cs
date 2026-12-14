@@ -13,15 +13,29 @@ namespace MEHWAR.Infrastructure.Services;
 public class TokenService : ITokenService
 {
     private readonly IConfiguration _config;
+    private readonly SigningCredentials _signingCredentials;
 
-    public TokenService(IConfiguration config) => _config = config;
+    public TokenService(IConfiguration config)
+    {
+        _config = config;
+
+        var key = config["Jwt:Key"];
+        if (string.IsNullOrWhiteSpace(key) || Encoding.UTF8.GetByteCount(key) < 32)
+            throw new InvalidOperationException(
+                "Jwt:Key is missing or shorter than 32 bytes.");
+
+        _signingCredentials = new SigningCredentials(
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
+            SecurityAlgorithms.HmacSha256);
+    }
 
     public (string Token, DateTime ExpiresAt) CreateAccessToken(ApplicationUser user, string role)
     {
         var expires = DateTime.UtcNow.AddMinutes(
             _config.GetValue<int>("Jwt:AccessTokenMinutes", 15));
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
 
+        // No email / phone here: a JWT is signed, not encrypted,
+        // anyone holding the token can read its claims.
         var claims = new List<Claim>
         {
             new Claim("sub", user.Id.ToString()),
@@ -31,17 +45,12 @@ public class TokenService : ITokenService
             new Claim("jti", Guid.NewGuid().ToString())
         };
 
-        if (!string.IsNullOrEmpty(user.Email))
-            claims.Add(new Claim("email", user.Email));
-        if (!string.IsNullOrEmpty(user.PhoneNumber))
-            claims.Add(new Claim("phone_number", user.PhoneNumber));
-
         var jwt = new JwtSecurityToken(
             issuer: _config["Jwt:Issuer"],
             audience: _config["Jwt:Audience"],
             claims: claims,
             expires: expires,
-            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
+            signingCredentials: _signingCredentials);
 
         return (new JwtSecurityTokenHandler().WriteToken(jwt), expires);
     }

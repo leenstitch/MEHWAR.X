@@ -16,7 +16,7 @@ public class RegisterStudentRequest
     public int UniversityId { get; set; }
 
     [Required]
-    [MinLength(8)]
+    [MinLength(10)]
     public string Password { get; set; } = null!;
 
     [Required]
