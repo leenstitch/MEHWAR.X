@@ -343,17 +343,10 @@ public class AuthService : IAuthService
         if (digits.StartsWith("00"))
             digits = digits[2..];
 
-        if (digits.StartsWith("970") ||
-            digits.StartsWith("972"))
-        {
-            digits = "0" + digits[3..].TrimStart('0');
-        }
-
         phone = digits;
 
         return digits.Length is >= 9 and <= 15;
     }
-
     private static string NormalizePhone(string input)
         => TryNormalizePhone(input, out var phone)
             ? phone

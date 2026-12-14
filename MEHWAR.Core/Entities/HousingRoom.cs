@@ -23,7 +23,7 @@ public class HousingRoom
     public int? DeskChairsCount { get; set; }
 
     public int ?ClothesRacksCount { get; set; }
-
+    public int? NightstandsCount { get; set; }
     public bool HasPrivateBathroom { get; set; }
 
     public bool HasWindow { get; set; }

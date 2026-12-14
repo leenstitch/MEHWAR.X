@@ -64,7 +64,8 @@ public class RoomInput
     [Range(0, 20)] public int? DesksCount { get; set; }
     [Range(0, 20)] public int? DeskChairsCount { get; set; }
     [Range(0, 20)] public int? ClothesRacksCount { get; set; }
-
+    [Range(0, 20)]
+    public int? NightstandsCount { get; set; }
     public bool HasPrivateBathroom { get; set; }
     public bool HasWindow { get; set; }
     public bool HasBalcony { get; set; }

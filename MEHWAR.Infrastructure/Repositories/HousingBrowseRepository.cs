@@ -195,6 +195,7 @@ public class HousingBrowseRepository : IHousingBrowseRepository
                 DesksCount = r.DesksCount,
                 DeskChairsCount = r.DeskChairsCount,
                 ClothesRacksCount = r.ClothesRacksCount,
+                NightstandsCount = r.NightstandsCount,
                 HasPrivateBathroom = r.HasPrivateBathroom,
                 HasWindow = r.HasWindow,
                 HasBalcony = r.HasBalcony,

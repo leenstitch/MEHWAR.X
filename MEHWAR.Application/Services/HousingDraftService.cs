@@ -116,6 +116,7 @@ public class HousingDraftService : IHousingDraftService
             DesksCount = r.DesksCount,
             DeskChairsCount = r.DeskChairsCount,
             ClothesRacksCount = r.ClothesRacksCount,
+            NightstandsCount = r.NightstandsCount,
             HasPrivateBathroom = r.HasPrivateBathroom,
             HasWindow = r.HasWindow,
             HasBalcony = r.HasBalcony,
@@ -174,8 +175,9 @@ public class HousingDraftService : IHousingDraftService
         var h = await GetEditableAsync(ownerId, id, ct);
 
         var phone = req.Phone.Trim();
-        h.ContactPhone = phone.StartsWith('0') ? phone : "0" + phone;
+        h.ContactPhone = phone;
         h.UpdatedAt = DateTime.UtcNow;
+
         await _repo.SaveChangesAsync(ct);
 
         return await BuildStatusAsync(id, ct);
@@ -486,6 +488,7 @@ public class HousingDraftService : IHousingDraftService
         DesksCount = r.DesksCount,
         DeskChairsCount = r.DeskChairsCount,
         ClothesRacksCount = r.ClothesRacksCount,
+        NightstandsCount = r.NightstandsCount,
         HasPrivateBathroom = r.HasPrivateBathroom,
         HasWindow = r.HasWindow,
         HasBalcony = r.HasBalcony,
