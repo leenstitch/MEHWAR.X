@@ -1,6 +1,0 @@
-<Solution>
-  <Project Path="MEHWAR.Application/MEHWAR.Application.csproj" Id="c8373047-dbf3-4a9c-af70-74e56a8405e8" />
-  <Project Path="MEHWAR.Core/MEHWAR.Core.csproj" Id="bddde7b9-b1c3-4f90-af35-c1f2024edcd9" />
-  <Project Path="MEHWAR.Infrastructure/MEHWAR.Infrastructure.csproj" Id="53e75c42-c3c3-4783-b9e2-ed443dd26cc7" />
-  <Project Path="MEHWARX/MEHWARX.csproj" />
-</Solution>

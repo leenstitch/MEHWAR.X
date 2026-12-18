@@ -1,0 +1,6 @@
+@MEHWARX_SAYAAF_HostAddress = http://localhost:5227
+
+GET {{MEHWARX_SAYAAF_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
