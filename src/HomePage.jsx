@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { housingPreview } from './housingPreview.js'
-import { getFeaturedHousing, getFeaturedServices, getFeaturedServiceCategories } from './api.js'
+import { getFeaturedHousing, getFeaturedServices, getFeaturedServiceCategories, housingAvailability, housingWhatsAppNumber } from './api.js'
 import { Brand, ThemeButton, UiIcon, useTheme } from './SiteIdentity.jsx'
 import housingIcon from './assets/housing.svg'
 import roommateIcon from './assets/roommate.svg'
@@ -24,6 +24,7 @@ export function housingCard(item) {
   return {
     id: item.housingId,
     isPreview: item.isPreview,
+    isOwner: item.isOwner,
     name: item.title,
     area: item.generalAddress || item.cityName,
     photo: item.coverImageUrl,
@@ -32,9 +33,13 @@ export function housingCard(item) {
     university: item.universityName,
     gender: { 1: 'طلاب', 2: 'طالبات' }[item.genderType],
     price: item.monthlyPrice,
-    status: item.availableSpots > 0 ? 'متاح هلأ' : 'مليان',
+    status: housingAvailability(item),
     tone: item.availableSpots > 0 ? 'available' : 'closed',
-    room: item.availableSpots > 0 ? `الأماكن المتاحة: ${item.availableSpots}` : '',
+    room: [
+      item.housingTypeName, item.totalCapacity > 0 && `السعة: ${item.totalCapacity}`,
+      item.availableSpots != null && `الأماكن المتاحة: ${item.availableSpots}`,
+      item.areaSqm != null && `${item.areaSqm} م²`,
+    ].filter(Boolean).join(' · '),
     verified: item.isVerified,
     extras: item.amenities,
     phone: item.contactPhone,
@@ -57,13 +62,6 @@ function serviceCard(item) {
     extras: item.tags,
     phone: item.contactPhone,
   }
-}
-
-function whatsappNumber(phone) {
-  const digits = phone?.replace(/\D/g, '') ?? ''
-  if (digits.startsWith('00')) return digits.slice(2)
-  if (/^05\d{8}$/.test(digits)) return `970${digits.slice(1)}`
-  return digits
 }
 
 function useHomeList(load, key = null) {
@@ -117,7 +115,17 @@ export function HomeHeader({ theme, changeTheme, user, onLogout, activePage = 'h
   }, [])
 
   const [logoutStatus, setLogoutStatus] = useState('')
+  const drawerRef = useRef(null)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1051px)')
+    function closeOnDesktop(event) {
+      if (event.matches) drawerRef.current?.close()
+    }
+    desktop.addEventListener('change', closeOnDesktop)
+    return () => desktop.removeEventListener('change', closeOnDesktop)
+  }, [])
 
   async function handleLogout() {
     setLogoutStatus('')
@@ -131,23 +139,13 @@ export function HomeHeader({ theme, changeTheme, user, onLogout, activePage = 'h
     }
   }
 
-  return (
-    <header className="home-header" data-scrolled={scrolled}>
-      <div className="home-container home-nav">
-        <Brand />
-        <button className="menu-toggle theme-button" type="button" aria-expanded={menuOpen} aria-controls="home-navigation" onClick={() => setMenuOpen(!menuOpen)}>
-          <UiIcon icon={menuIcon} /> القائمة
-        </button>
-        <div className="home-navigation" id="home-navigation" data-open={menuOpen}>
+  const navigation = (
+    <>
           <nav className="nav-links" aria-label="روابط الرئيسية">
             <a href="/" aria-current={activePage === 'home' ? 'page' : undefined}>الرئيسية</a>
             <a href="/housing" aria-current={activePage === 'housing' ? 'page' : undefined}>السكنات</a>
             <a href="/roommates">شريك السكن</a>
             <a href="/services">الخدمات القريبة</a>
-          </nav>
-          <div className="nav-actions">
-            <ThemeButton theme={theme} onChange={changeTheme} />
-            {!user && activePage !== 'housing' && <a href="/login">تسجيل الدخول</a>}
             {activePage !== 'housing' && <details className="publish-menu">
               <summary>انشر إعلانك</summary>
               <div>
@@ -155,15 +153,48 @@ export function HomeHeader({ theme, changeTheme, user, onLogout, activePage = 'h
                 <a href="/services/new">انشر خدمتك</a>
               </div>
             </details>}
+          </nav>
+          <div className="nav-actions">
+            <ThemeButton theme={theme} onChange={changeTheme} iconOnly />
+            {!user && activePage !== 'housing' && <a href="/login">تسجيل الدخول</a>}
             {publishHousing && <a className="home-button primary" href="/housing/new">أضف سكنك</a>}
             {user ? (
-              <button className="theme-button" type="button" onClick={handleLogout} disabled={isLoggingOut}>
-                {isLoggingOut ? 'عم نسجّل خروجك…' : 'تسجيل الخروج'}
-              </button>
+              <>
+                {user.fullName && <span className="text-sm font-bold">{user.fullName}</span>}
+                <button className="theme-button" type="button" onClick={handleLogout} disabled={isLoggingOut}>
+                  {isLoggingOut ? 'عم نسجّل خروجك…' : 'تسجيل الخروج'}
+                </button>
+              </>
             ) : activePage !== 'housing' && <a className="home-button primary" href="/register">إنشاء حساب</a>}
           </div>
-        </div>
+    </>
+  )
+
+  return (
+    <header className="home-header" data-scrolled={scrolled}>
+      <div className="home-container home-nav">
+        <Brand />
+        <button className="menu-toggle theme-button" type="button" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => {
+          drawerRef.current.showModal()
+          setMenuOpen(true)
+        }}>
+          <UiIcon icon={menuIcon} /> القائمة
+        </button>
+        <div className="home-navigation">{navigation}</div>
       </div>
+      <dialog className="mobile-navigation" id="mobile-navigation" aria-label="قائمة الموقع" ref={drawerRef}
+        onClose={() => setMenuOpen(false)} onClick={(event) => {
+          if (event.target === event.currentTarget) drawerRef.current.close()
+          else if (event.target.closest('a')) drawerRef.current.close()
+        }}>
+        <div className="mobile-navigation-body">
+          <div className="mobile-navigation-heading">
+            <Brand />
+            <button className="theme-button mobile-navigation-close" type="button" aria-label="إغلاق القائمة" autoFocus onClick={() => drawerRef.current.close()}>×</button>
+          </div>
+          {navigation}
+        </div>
+      </dialog>
       {logoutStatus && <p className="home-container login-error" role="alert">{logoutStatus}</p>}
     </header>
   )
@@ -179,7 +210,7 @@ export function ListingCard({ item, isHousing = false, detailsHref, showInstagra
     setSaved(!saved)
   }
   const message = `مرحباً، شفت إعلانك عن ${item.name} على محوَر وبدي أسأل عنه. هل لسا متاح؟`
-  const phone = whatsappNumber(item.phone)
+  const phone = housingWhatsAppNumber(item.phone)
 
   return (
     <article className="listing-card">
@@ -201,6 +232,7 @@ export function ListingCard({ item, isHousing = false, detailsHref, showInstagra
       <div className="listing-body">
         <div className="listing-tags">
           {item.isPreview && <span>مثال افتراضي</span>}
+          {item.isOwner && <span>إعلاني</span>}
           {(item.gender || item.category) && <span className={item.gender === 'طالبات' ? 'sky-tag' : 'category-tag'}>{item.gender || item.category}</span>}
           {item.verified && <span className="listing-verified"><UiIcon icon={checkIcon} /> موثّق</span>}
           {!item.verified && detailsHref && <span>غير موثّق</span>}

@@ -1,5 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getOptions, register } from './api.js'
+import { UiIcon } from './SiteIdentity.jsx'
+import eyeIcon from './assets/ui-eye.svg'
+import eyeOffIcon from './assets/ui-eye-off.svg'
+
+function RegisterPasswordInput({ label, ...props }) {
+  const [visible, setVisible] = useState(false)
+  return (
+    <div className="password-field">
+      <input {...props} type={visible ? 'text' : 'password'} dir="ltr" autoComplete="new-password" required />
+      <button type="button" aria-label={`${visible ? 'إخفاء' : 'إظهار'} ${label}`} onClick={() => setVisible(!visible)}>
+        <UiIcon icon={visible ? eyeOffIcon : eyeIcon} />
+      </button>
+    </div>
+  )
+}
 
 const roles = [
   { value: 'student', title: 'طالب', description: 'بدوّر على سكن أو شريك' },
@@ -83,12 +98,18 @@ export default function RegisterPage({ onAuthenticated }) {
   const [status, setStatus] = useState('idle')
   const [errors, setErrors] = useState({})
   const [requestError, setRequestError] = useState('')
+  const [formError, setFormError] = useState('')
+  const resultHeading = useRef(null)
   const [options, setOptions] = useState(null)
   const [optionsError, setOptionsError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const isLoading = status === 'loading'
   const isStudent = role === 'student'
   const isProvider = role === 'provider'
+
+  useEffect(() => {
+    if (status === 'success') resultHeading.current?.focus()
+  }, [status])
 
   useEffect(() => {
     if (!role) return
@@ -120,14 +141,24 @@ export default function RegisterPage({ onAuthenticated }) {
     setOptions(null)
     setOptionsError('')
     setRequestError('')
+    setFormError('')
   }
 
   function clearError(event) {
+    if (formError) setFormError('')
+    if (requestError) setRequestError('')
     const field = event.target.name
     if (errors[field]) setErrors({ ...errors, [field]: '' })
     if (field === 'password' && errors.confirmPassword) {
       setErrors((current) => ({ ...current, confirmPassword: '' }))
     }
+  }
+
+  function showInvalidField(event) {
+    const { name, validity } = event.target
+    if (name === 'terms') setFormError('لازم توافق على الشروط وسياسة الخصوصية عشان تكمّل التسجيل.')
+    else if (name === 'password' && validity.tooShort) setFormError('كلمة المرور لازم تكون 8 أحرف أو أكثر.')
+    else setFormError('راجع الحقول المطلوبة فوق وبعدين جرّب مرة ثانية.')
   }
 
   async function handleSubmit(event) {
@@ -147,6 +178,7 @@ export default function RegisterPage({ onAuthenticated }) {
     }
     if (password !== fields.get('confirmPassword')) nextErrors.confirmPassword = 'كلمات المرور مش متطابقة'
     setErrors(nextErrors)
+    setFormError(Object.values(nextErrors)[0] ?? '')
     if (Object.keys(nextErrors).length) return
 
     const name = fields.get('name').trim()
@@ -184,15 +216,17 @@ export default function RegisterPage({ onAuthenticated }) {
   return (
     <>
       {status === 'success' ? (
-        <div className="register-success">
-          <h1 id="register-title">تمام، صار عندك حساب 🎉</h1>
-          <a className="submit-button" href="/">كمّل</a>
+        <div className="register-success" role="status">
+          <h1 id="register-title" ref={resultHeading} tabIndex={-1}>تمام، صار عندك حساب 🎉</h1>
+          <a className="submit-button" href={role === 'owner' ? '/housing/new' : '/'}>
+            {role === 'owner' ? 'كمّل لإضافة سكنك' : 'روح للرئيسية'}
+          </a>
         </div>
       ) : (
         <>
           <h1 id="register-title">اختار دورك بمحوَر</h1>
           <p className="login-description">حدّد صفتك وبنخصصلك السكنات والخدمات المناسبة.</p>
-          <form onSubmit={handleSubmit} onChange={clearError}>
+          <form onSubmit={handleSubmit} onChange={clearError} onInvalidCapture={showInvalidField}>
             <fieldset disabled={isLoading} aria-busy={isLoading}>
               <RoleOptions role={role} onRoleChange={changeRole} />
 
@@ -206,20 +240,18 @@ export default function RegisterPage({ onAuthenticated }) {
                   }}>حاول مرة تانية</button>
                 </div>
               )}
-              {requestError && <p className="login-error" role="alert">{requestError}</p>}
-
               {role && options && (
                 <>
                   <RoleFields key={role} isStudent={isStudent} isProvider={isProvider} errors={errors} options={options} />
 
                   <div className="form-field">
                     <label htmlFor="register-password">كلمة المرور</label>
-                    <input id="register-password" name="password" type="password" dir="ltr" autoComplete="new-password" required minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} aria-describedby="password-strength" />
+                    <RegisterPasswordInput id="register-password" name="password" label="كلمة المرور" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} aria-describedby="password-strength" />
                     <small id="password-strength">{password ? `قوة كلمة المرور: ${strength}` : '8 أحرف على الأقل'}</small>
                   </div>
                   <div className="form-field">
                     <label htmlFor="confirmPassword">تأكيد كلمة المرور</label>
-                    <input id="confirmPassword" name="confirmPassword" type="password" dir="ltr" autoComplete="new-password" required aria-invalid={Boolean(errors.confirmPassword)} aria-describedby={errors.confirmPassword ? 'confirm-error' : undefined} />
+                    <RegisterPasswordInput id="confirmPassword" name="confirmPassword" label="تأكيد كلمة المرور" aria-invalid={Boolean(errors.confirmPassword)} aria-describedby={errors.confirmPassword ? 'confirm-error' : undefined} />
                     {errors.confirmPassword && <small id="confirm-error" className="field-error" role="alert">{errors.confirmPassword}</small>}
                   </div>
 
@@ -228,6 +260,7 @@ export default function RegisterPage({ onAuthenticated }) {
                     <span>بوافق على <a href="/terms" target="_blank" rel="noreferrer">الشروط</a> و<a href="/privacy" target="_blank" rel="noreferrer">سياسة الخصوصية</a></span>
                   </label>
 
+                  {(formError || requestError) && <p className="login-error" role="alert">{requestError || formError}</p>}
                   <button className="submit-button" type="submit">
                     {isLoading ? <><span className="spinner" aria-hidden="true" /> عم بنجهّز حسابك…</> : 'أنشئ حسابك وانطلق'}
                   </button>

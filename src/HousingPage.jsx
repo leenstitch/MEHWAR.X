@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getFeaturedHousing } from './api.js'
+import { getHousingCatalog, getMyHousing, setHousingVisibility } from './api.js'
 import { housingPreview } from './housingPreview.js'
 import { HomeHeader, ListingCard, housingCard } from './HomePage.jsx'
 import { Brand, useTheme } from './SiteIdentity.jsx'
@@ -99,7 +99,7 @@ function HousingFilters({ listings, draft, setDraft, onApply, onReset }) {
 }
 
 function matchesFilters(item, filters) {
-  const listedType = item.housingType || item.title
+  const listedType = item.housingTypeName || item.housingType || item.title
   return (!filters.university || item.universityName === filters.university)
     && (!filters.genders.length || filters.genders.includes(item.genderType))
     && (!filters.maxPrice || item.monthlyPrice <= filters.maxPrice)
@@ -241,19 +241,24 @@ export default function HousingPage({ user, onLogout }) {
   const { theme, changeTheme } = useTheme()
   const query = new URLSearchParams(window.location.search)
   const ownerPreview = query.get('view') === 'owner'
+  const mine = query.get('view') === 'mine'
   const [loadingPreview, setLoadingPreview] = useState(query.get('state') === 'loading')
   const [ownerListing, setOwnerListing] = useState(ownerExample)
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const [filters, setFilters] = useState(initialFilters)
-  const [draft, setDraft] = useState(initialFilters)
+  const [filters, setFilters] = useState(() => mine ? { ...initialFilters, maxPrice: 0 } : initialFilters)
+  const [draft, setDraft] = useState(filters)
   const [sort, setSort] = useState('newest')
+  const [changingVisibility, setChangingVisibility] = useState(null)
+  const [visibilityError, setVisibilityError] = useState('')
 
   useEffect(() => {
+    if (mine && !user) return
     const controller = new AbortController()
-    getFeaturedHousing(controller.signal, 24).then((items) => {
+    const loadListings = mine ? getMyHousing : getHousingCatalog
+    loadListings(controller.signal).then((items) => {
       if (controller.signal.aborted) return
       setListings(items)
       setLoading(false)
@@ -263,7 +268,20 @@ export default function HousingPage({ user, onLogout }) {
       setLoading(false)
     })
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, mine, user])
+
+  async function changeVisibility(item) {
+    setChangingVisibility(item.housingId)
+    setVisibilityError('')
+    try {
+      const result = await setHousingVisibility(item.housingId, item.status !== 1)
+      setListings((current) => current.map((listing) => listing.housingId === item.housingId ? { ...listing, ...result } : listing))
+    } catch (error) {
+      setVisibilityError(error.message)
+    } finally {
+      setChangingVisibility(null)
+    }
+  }
 
   function resetFilters() {
     const cleared = { ...initialFilters, maxPrice: 0 }
@@ -271,7 +289,7 @@ export default function HousingPage({ user, onLogout }) {
     setFilters(cleared)
   }
 
-  const allListings = [...(ownerPreview ? [ownerListing] : []), housingPreview, ...listings]
+  const allListings = ownerPreview ? [ownerListing, housingPreview, ...listings] : listings
   const visible = allListings.filter((item) => matchesFilters(item, filters))
   if (sort === 'low') visible.sort((a, b) => a.monthlyPrice - b.monthlyPrice)
   if (sort === 'high') visible.sort((a, b) => b.monthlyPrice - a.monthlyPrice)
@@ -280,9 +298,9 @@ export default function HousingPage({ user, onLogout }) {
     <div className="home-page" data-theme={theme}>
       <HomeHeader activePage="housing" publishHousing theme={theme} changeTheme={changeTheme} user={user} onLogout={onLogout} />
       <main>
-        <HousingHero count={allListings.length} />
+        {mine ? <header className="home-container py-8"><h1>إعلاناتي</h1>{!user && <a href="/login">سجّل دخولك لعرض إعلاناتك</a>}</header> : <HousingHero count={allListings.length} />}
         {ownerPreview && <p role="status" className="home-container mt-4">معاينة صاحب السكن · التعديلات على الإعلان التجريبي فقط</p>}
-        <div id="housing-results" className="home-container catalog-layout">
+        {(!mine || user) && <div id="housing-results" className="home-container catalog-layout">
           <HousingFilters listings={allListings} draft={draft} setDraft={setDraft} onApply={setFilters} onReset={resetFilters} />
           <section className="min-w-0" aria-label="نتائج السكنات">
             <div className="catalog-toolbar">
@@ -298,6 +316,7 @@ export default function HousingPage({ user, onLogout }) {
               setFilters((current) => ({ ...current, [field]: value }))
               setDraft((current) => ({ ...current, [field]: value }))
             }} />
+            {visibilityError && <p className="login-error" role="alert">{visibilityError}</p>}
             {loading || loadingPreview ? (
               <LoadingHousing />
             ) : error ? (
@@ -310,6 +329,10 @@ export default function HousingPage({ user, onLogout }) {
                 {visible.map((item) => (
                   <ListingCard key={item.housingId} item={housingCard(item)} isHousing detailsHref={item.isPreview || item.housingId === ownerExample.housingId ? '/housing/details' : `/housing/details?listing=${item.housingId}`}>
                     {item.housingId === ownerExample.housingId && <OwnerActions item={item} onSave={setOwnerListing} />}
+                    {mine && item.isHiddenByAdmin && <strong>مخفي من الإدارة</strong>}
+                    {mine && !item.isHiddenByAdmin && <button type="button" className="home-button secondary" disabled={changingVisibility !== null} onClick={() => changeVisibility(item)}>
+                      {item.status === 1 ? 'إخفاء الإعلان' : 'إظهار الإعلان'}
+                    </button>}
                   </ListingCard>
                 ))}
               </div>
@@ -317,7 +340,7 @@ export default function HousingPage({ user, onLogout }) {
               <EmptyHousing onReset={resetFilters} />
             )}
           </section>
-        </div>
+        </div>}
       </main>
       <HousingFooter />
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { getFeaturedHousing } from './api.js'
+import { getHousingDetails, housingAvailability, housingWhatsAppNumber, includedHousingAmenities, setHousingVisibility, setRoomAvailability } from './api.js'
 import { housingPreview } from './housingPreview.js'
+import { isKitchenHousingEquipment } from './housingPublish.js'
 import { HomeHeader } from './HomePage.jsx'
 import { HousingFooter } from './HousingPage.jsx'
 import { UiIcon, useTheme } from './SiteIdentity.jsx'
@@ -141,7 +142,7 @@ function ContactPanel({ item, onContact }) {
         {item.genderType === 1 && <span className="detail-chip detail-chip-blue">طلاب</span>}
         {item.genderType === 2 && <span className="detail-chip detail-chip-blue">طالبات</span>}
       </div>
-      <p className={item.availableSpots > 0 ? 'detail-available' : 'detail-full'}>● {item.availableSpots > 0 ? 'متاح هلأ' : 'مليان'}</p>
+      <p className={item.availableSpots > 0 ? 'detail-available' : 'detail-full'}>● {housingAvailability(item)}</p>
       {!!item.amenities?.length && <div className="detail-contact-block"><small>الأسعار تشمل</small><Tags tags={item.amenities} /></div>}
       <div className="detail-owner"><img src={housingIcon} alt="" /><div><strong>{item.ownerName || 'صاحب السكن'}</strong>{item.ownerName && <small>صاحب السكن</small>}</div></div>
       <button className="home-button whatsapp" type="button" onClick={onContact}><img className="contact-icon" src={whatsappIcon} alt="" /> احكي عبر واتساب</button>
@@ -149,27 +150,50 @@ function ContactPanel({ item, onContact }) {
   )
 }
 
-function RoomDetails({ rooms }) {
+function RoomAvailability({ housingId, roomId, spots, capacity, full, onSaved }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function save(value, reserved) {
+    setBusy(true)
+    setError('')
+    try {
+      onSaved(await setRoomAvailability(housingId, roomId, value, reserved))
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <div className="owner-detail-actions">
+    <button className="home-button secondary" type="button" disabled={busy || spots <= 0} aria-label="تقليل الأماكن المتاحة" onClick={() => save(spots - 1, false)}>−</button>
+    <button className="home-button secondary" type="button" disabled={busy || spots >= capacity} aria-label="زيادة الأماكن المتاحة" onClick={() => save(spots + 1, false)}>+</button>
+    <label><input type="checkbox" checked={full} disabled={busy} onChange={(event) => save(0, event.target.checked)} /> محجوزة كاملة</label>
+    {error && <p className="login-error" role="alert">{error}</p>}
+  </div>
+}
+
+function RoomDetails({ rooms, housingId, onRoomSaved }) {
   return (
     <section>
       <header className="detail-section-line"><h2>تفاصيل الغرف</h2><small>{rooms.length} غرف موجودة في السكن</small></header>
       <div className="detail-two-cols">
-        {rooms.map(({ spots, capacity, closets }, index) => (
-          <article className="detail-panel detail-room" data-full={spots === 0} key={index}>
+        {rooms.map(({ roomId, spots, capacity, closets, name, furniture, features, full }, index) => (
+          <article className="detail-panel detail-room" data-full={spots === 0} key={roomId ?? index}>
             <header className="detail-section-line">
-              <strong>غرفة {index + 1}</strong>
+              <strong>{name || `غرفة ${index + 1}`}</strong>
               <span className="detail-room-capacity">
                 <span className="detail-room-dots" aria-hidden="true">
                   {Array.from({ length: capacity }, (_, place) => <i key={place} data-available={place < spots} />)}
                 </span>
-                <small>{spots ? `متاح ${spots} من ${capacity}` : 'محجوزة كاملة'}</small>
+                <small>{full ? 'محجوزة كاملة' : `متاح ${spots} من ${capacity}`}</small>
               </span>
             </header>
-            <p>الأثاث</p><Tags tags={['سرير 1', `خزانة ملابس ${closets}`, 'مكتب دراسة 1', 'كرسي مكتب 1', 'علاقة ملابس 1']} />
+            {housingId && roomId && <RoomAvailability housingId={housingId} roomId={roomId} spots={spots} capacity={capacity} full={full} onSaved={onRoomSaved} />}
+            <p>الأثاث</p><Tags tags={furniture ?? ['سرير 1', `خزانة ملابس ${closets}`, 'مكتب دراسة 1', 'كرسي مكتب 1', 'علاقة ملابس 1']} />
             <div className="detail-room-amenities">
               <p>المرافق</p>
               <ul>
-                {['نافذة', 'شرفة', 'تكييف', 'تدفئة', 'حمام خاص'].map((name) => (
+                {(features ?? ['نافذة', 'شرفة', 'تكييف', 'تدفئة', 'حمام خاص']).map((name) => (
                   <li key={name}><HousingDesignIcon label={name} />{name}</li>
                 ))}
               </ul>
@@ -181,7 +205,7 @@ function RoomDetails({ rooms }) {
   )
 }
 
-function HousingInformation({ item }) {
+function HousingInformation({ item, onRoomSaved }) {
   const facts = item.facts || [
     ['الأماكن المتاحة', item.availableSpots],
     ['المدينة', item.cityName],
@@ -194,7 +218,7 @@ function HousingInformation({ item }) {
       <section><h2>تفاصيل السكن</h2><FactGrid facts={facts} /></section>
       {item.building && <DetailSection title="معلومات العمارة"><FactGrid facts={item.building} /></DetailSection>}
       {item.buildingFeatures && <DetailSection title="تجهيزات العمارة"><ul className="detail-tags detail-building-features">{item.buildingFeatures.map((name) => <li key={name}><HousingDesignIcon label={name} />{name}</li>)}</ul></DetailSection>}
-      {item.rooms && <RoomDetails rooms={item.rooms} />}
+      {item.rooms && <RoomDetails rooms={item.rooms} housingId={item.isOwner ? item.housingId : null} onRoomSaved={onRoomSaved} />}
       <div className="detail-two-cols">
         {item.generalFeatures && <EquipmentPanel title="تجهيزات عامة" icon={sunIcon} items={item.generalFeatures} />}
         {item.kitchenFeatures && <EquipmentPanel title="تجهيزات المطبخ" icon={kitchenIcon} items={item.kitchenFeatures} />}
@@ -213,8 +237,7 @@ function HousingInformation({ item }) {
 }
 
 function DetailsDialog({ dialog, item, photos, saved, onClose, onPhoto, onSave }) {
-  const digits = item.contactPhone?.replace(/\D/g, '') ?? ''
-  const number = /^05\d{8}$/.test(digits) ? `970${digits.slice(1)}` : digits.replace(/^00/, '')
+  const number = housingWhatsAppNumber(item.contactPhone)
   const contactUrl = `https://wa.me/${number}?text=${encodeURIComponent(`مرحباً، شفت إعلان ${item.title} على محوَر وبدي أسأل عنه.`)}`
   const isGallery = dialog.type === 'gallery'
   const title = isGallery ? 'صور السكن' : dialog.type === 'save'
@@ -248,7 +271,54 @@ function DetailsDialog({ dialog, item, photos, saved, onClose, onPhoto, onSave }
   )
 }
 
-function HousingDetailContent({ item }) {
+function HousingOwnerPanel({ item, onVisibilityChange }) {
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const visible = item.status === 1
+  const hiddenByAdmin = item.isHiddenByAdmin
+  const action = visible ? 'إخفاء الإعلان' : 'إظهار الإعلان'
+
+  async function updateVisibility() {
+    setBusy(true)
+    setError('')
+    try {
+      onVisibilityChange(await setHousingVisibility(item.housingId, !visible))
+      setConfirm(false)
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <aside className="detail-panel owner-detail-panel" data-hidden={hiddenByAdmin || !visible}>
+    <div>
+      <strong>{hiddenByAdmin ? 'إعلانك مخفي من الإدارة' : visible ? 'إعلانك ظاهر للطلاب' : 'إنت مخفّي إعلانك'}</strong>
+      <p>{hiddenByAdmin ? 'الإدارة بتقدر ترجع تظهر الإعلان.' : visible ? 'بتقدر تدير ظهور الإعلان من هون.' : 'الطلاب ما بشوفوا الإعلان لحد ما ترجّع تظهره.'}</p>
+    </div>
+    <div className="owner-detail-actions">
+      {item.canEdit && <a className="home-button secondary" href={`/housing/new?edit=${item.housingId}`}>تعديل الإعلان</a>}
+      {!hiddenByAdmin && <button className="home-button secondary" type="button" onClick={() => setConfirm(true)}>{action}</button>}
+    </div>
+    {confirm && !hiddenByAdmin && <dialog className="details-dialog visibility-dialog" aria-labelledby="visibility-title" aria-describedby="visibility-description"
+      ref={(element) => { if (element && !element.open) element.showModal() }}
+      onCancel={(event) => {
+        event.preventDefault()
+        if (!busy) { setConfirm(false); setError('') }
+      }}>
+      <h2 id="visibility-title">{visible ? 'بدك تخفّي الإعلان؟' : 'بدك ترجع الإعلان؟'}</h2>
+      <p id="visibility-description">{visible ? 'الطلاب ما رح يشوفوه بعد الإخفاء.' : 'رح يرجع ظاهر للطلاب.'}</p>
+      {error && <p className="login-error" role="alert">{error}</p>}
+      <div className="visibility-dialog-actions">
+        <button className={`home-button ${visible ? 'secondary' : 'primary'}`} type="button" disabled={busy} onClick={updateVisibility}>{busy ? 'جاري الحفظ…' : visible ? 'أيوه، اخفيه' : 'أيوه، رجّعه'}</button>
+        <button className="home-button secondary" type="button" autoFocus disabled={busy} onClick={() => { setConfirm(false); setError('') }}>{visible ? 'خليه' : 'لا'}</button>
+      </div>
+    </dialog>}
+  </aside>
+}
+
+function HousingDetailContent({ item, onVisibilityChange, onRoomSaved }) {
   const photos = item.photos || [[item.coverImageUrl, 'صورة السكن']]
   const favoriteKey = `mehwar-favorite:housing:${item.housingId}`
   const [saved, setSaved] = useState(() => localStorage.getItem(favoriteKey) === '1')
@@ -271,7 +341,7 @@ function HousingDetailContent({ item }) {
               <div className="details-title-chips">
                 {item.isPreview && <span className="detail-chip">مثال افتراضي</span>}
                 {item.walkingMinutesToUniversity != null && <span className="detail-chip detail-chip-amber">{item.walkingMinutesToUniversity} دقائق مشي للحرم</span>}
-                {item.availableSpots > 0 && <span className="detail-chip detail-chip-blue">متاح هلأ</span>}
+                {item.availableSpots > 0 && <span className="detail-chip detail-chip-blue">{housingAvailability(item)}</span>}
                 {item.generalAddress && <span className="detail-chip">{item.generalAddress}</span>}
               </div>
               <h1>{item.title}</h1>
@@ -284,16 +354,58 @@ function HousingDetailContent({ item }) {
               </div>}
             </div>
           </div>
+          {item.isOwner && <HousingOwnerPanel item={item} onVisibilityChange={onVisibilityChange} />}
           <DetailsGallery photos={photos} onOpen={(index) => setDialog({ type: 'gallery', index })} />
         </div>
       </section>
       <div className="home-container details-layout">
-        <HousingInformation item={item} />
+        <HousingInformation item={item} onRoomSaved={onRoomSaved} />
         <ContactPanel item={item} onContact={() => setDialog({ type: 'contact' })} />
       </div>
       {dialog && <DetailsDialog dialog={dialog} photos={photos} item={item} saved={saved} onClose={() => setDialog(null)} onPhoto={(index) => setDialog({ type: 'gallery', index })} onSave={toggleSave} />}
     </>
   )
+}
+
+function housingDetailsView(item) {
+  const building = item.building ?? {}
+  const equipment = item.amenities.map(({ name }) => name)
+  const photos = item.images.filter(({ imageUrl }) => imageUrl)
+    .sort((a, b) => Number(b.isCover) - Number(a.isCover) || a.displayOrder - b.displayOrder)
+    .map(({ imageUrl }, index) => [imageUrl, `صورة السكن ${index + 1}`])
+  return {
+    ...item,
+    availableSpots: item.totalAvailableSpots,
+    photos: photos.length ? photos : [[heroPhoto, 'صورة بديلة للسكن']],
+    amenities: includedHousingAmenities(item),
+    houseRules: item.notes,
+    generalFeatures: equipment.filter((name) => !isKitchenHousingEquipment(name)),
+    kitchenFeatures: equipment.filter(isKitchenHousingEquipment),
+    building: item.building ? [
+      ['سنة البناء', building.yearBuilt], ['المساحة الإجمالية', building.areaSqm],
+      ['رقم الطابق', building.unitFloorNumber], ['عدد طوابق العمارة', building.buildingFloorsCount],
+      ['عدد الشقق بالعمارة', building.buildingApartmentsCount], ['عدد الحمامات', building.bathroomsCount],
+      ['غرف المعيشة', building.livingRoomsCount],
+    ].filter(([, value]) => value != null) : null,
+    buildingFeatures: item.building ? [
+      [building.hasElevator, 'مصعد'], [building.hasParking, 'موقف سيارات'], [building.hasSecurity, 'خدمة أمن'],
+    ].filter(([enabled]) => enabled).map(([, name]) => name) : null,
+    rooms: item.rooms.map((room) => ({
+      roomId: room.roomId, full: room.isReservedAsWhole,
+      name: room.roomName,
+      spots: room.isReservedAsWhole ? 0 : room.availableSpots ?? 0,
+      capacity: room.capacity ?? 0,
+      furniture: [
+        [room.bedsCount, 'سرير'], [room.wardrobesCount, 'خزانة ملابس'], [room.desksCount, 'مكتب دراسة'],
+        [room.deskChairsCount, 'كرسي مكتب'], [room.clothesRacksCount, 'علاقة ملابس'],
+        [room.nightstandsCount, 'كومادينة'],
+      ].filter(([count]) => count > 0).map(([count, name]) => `${name} ${count}`),
+      features: [
+        [room.hasWindow, 'نافذة'], [room.hasBalcony, 'شرفة'], [room.hasAC, 'تكييف'],
+        [room.hasHeating, 'تدفئة'], [room.hasPrivateBathroom, 'حمام خاص'],
+      ].filter(([enabled]) => enabled).map(([, name]) => name),
+    })),
+  }
 }
 
 export default function HousingDetailsPage({ user, onLogout }) {
@@ -306,23 +418,25 @@ export default function HousingDetailsPage({ user, onLogout }) {
   useEffect(() => {
     if (!listingId) return
     const controller = new AbortController()
-    getFeaturedHousing(controller.signal, 24).then((items) => {
-      if (controller.signal.aborted) return
-      const found = items.find((item) => String(item.housingId) === listingId)
-      if (found) setItem(found)
-      else setError('ما لقينا هاد السكن ضمن السكنات المتاحة.')
+    getHousingDetails(listingId, controller.signal).then((item) => {
+      if (!controller.signal.aborted) setItem(housingDetailsView(item))
     }).catch((error) => {
-      if (!controller.signal.aborted) setError(error.message)
+      if (!controller.signal.aborted) setError(error.status === 404 ? 'ما لقينا هاد السكن ضمن السكنات المتاحة.' : error.message)
     })
     return () => controller.abort()
-  }, [listingId, attempt])
+  }, [listingId, attempt, user])
 
   const listing = listingId ? item : housingPreview
   return (
     <div className="home-page" data-theme={theme}>
       <HomeHeader activePage="housing" publishHousing theme={theme} changeTheme={changeTheme} user={user} onLogout={onLogout} />
       <main>
-        {listing ? <HousingDetailContent key={listing.housingId} item={listing} /> : (
+        {listing ? <HousingDetailContent key={listing.housingId} item={listing} onVisibilityChange={(status) => setItem((current) => ({ ...current, ...status }))} onRoomSaved={(saved) => setItem((current) => {
+          const rooms = current.rooms.map((room) => room.roomId === saved.roomId ? {
+            ...room, full: saved.isReservedAsWhole, spots: saved.isReservedAsWhole ? 0 : saved.availableSpots,
+          } : room)
+          return { ...current, rooms, availableSpots: rooms.reduce((total, room) => total + room.spots, 0) }
+        })} /> : (
           <div className="home-container py-10">
             {error ? <div className="detail-panel"><p role="alert">{error}</p><button type="button" className="home-button primary" onClick={() => { setError(''); setAttempt(attempt + 1) }}>حاول مرة تانية</button> <a href="/housing">الرجوع للسكنات</a></div>
               : <p role="status">عم نجيبلك تفاصيل السكن…</p>}

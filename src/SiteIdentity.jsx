@@ -30,11 +30,12 @@ export function Brand() {
   )
 }
 
-export function ThemeButton({ theme, onChange }) {
+export function ThemeButton({ theme, onChange, iconOnly = false }) {
+  const label = theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'
   return (
-    <button className="theme-button" type="button" onClick={onChange}>
+    <button className={iconOnly ? 'theme-button nav-theme-toggle' : 'theme-button'} type="button" onClick={onChange} aria-label={iconOnly ? label : undefined} data-tooltip={iconOnly ? label : undefined}>
       <UiIcon icon={theme === 'dark' ? sunIcon : moonIcon} />
-      {theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'}
+      {!iconOnly && label}
     </button>
   )
 }

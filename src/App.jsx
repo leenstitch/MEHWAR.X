@@ -1,3 +1,4 @@
+import AddHousingPage from './AddHousingPage.jsx'
 import HousingDetailsPage from './HousingDetailsPage.jsx'
 import HousingPage from './HousingPage.jsx'
 import HomePage from './HomePage.jsx'
@@ -12,7 +13,6 @@ const upcomingPages = {
   '/forgot-password': 'استعادة كلمة المرور',
   '/roommates': 'شريك السكن',
   '/services': 'الخدمات القريبة',
-  '/housing/new': 'انشر سكنك',
   '/services/new': 'انشر خدمتك',
   '/terms': 'الشروط',
   '/privacy': 'سياسة الخصوصية',
@@ -68,6 +68,7 @@ export default function App() {
 
   if (path === '') return <HomePage user={user} onLogout={handleLogout} />
   if (path === '/housing') return <HousingPage user={user} onLogout={handleLogout} />
+  if (path === '/housing/new') return <AddHousingPage user={user} onLogout={handleLogout} />
   if (path === '/housing/details') return <HousingDetailsPage user={user} onLogout={handleLogout} />
 
   const pageTitle = upcomingPages[path]

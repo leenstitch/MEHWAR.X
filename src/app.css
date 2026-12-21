@@ -163,7 +163,18 @@ a:hover { @apply underline; }
 .divider { @apply flex items-center gap-[12px] my-[14px] text-[color:var(--muted)] [font-size:14px]; }
 .divider::before, .divider::after { @apply [content:''] flex-1 h-[1px] [background:var(--border)]; }
 .guest-link { @apply [border:1px_solid_var(--border)] text-[color:var(--text)] no-underline; }
-.guest-link:hover { @apply [background:var(--input)]; }
+.guest-link, .theme-button, .home-button.secondary {
+  --button-fill: color-mix(in srgb, var(--link) 24%, var(--surface));
+  background-image: linear-gradient(var(--button-fill), var(--button-fill));
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: 100% 0%;
+  @apply motion-safe:transition-[background-size] motion-safe:duration-300 motion-safe:ease-out;
+}
+.guest-link:hover, .theme-button:enabled:hover,
+.home-button.secondary:not(:disabled):hover {
+  background-size: 100% 100%;
+}
 .register-link { @apply [margin:16px_0_0] text-center text-[color:var(--muted)] [font-size:14px]; }
 
 .spinner {

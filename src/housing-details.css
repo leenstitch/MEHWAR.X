@@ -1,5 +1,10 @@
 @reference "./app.css";
 
+.owner-detail-panel { @apply mb-4 flex flex-wrap items-center justify-between gap-3; }
+.owner-detail-panel[data-hidden='true'] { @apply border-s-4 border-s-[#f4a236]; }
+.owner-detail-panel p { @apply mb-0 mt-1 text-sm text-[color:var(--muted)]; }
+.owner-detail-actions { @apply flex flex-wrap items-center gap-2; }
+
 .details-intro {
   @apply border-0 border-b border-solid border-[var(--border)] bg-[var(--input)] pb-8 pt-6;
 }
@@ -99,6 +104,9 @@
 .details-dialog { @apply w-[min(92vw,470px)]; }
 .details-dialog::backdrop { @apply bg-[#0b2545]/65 backdrop-blur-[2px]; }
 .details-dialog h2 { @apply m-0; }
+.details-dialog.visibility-dialog { @apply fixed inset-0 m-auto w-[min(92vw,360px)] rounded-2xl p-5 text-start; }
+.visibility-dialog-actions { @apply mt-4 grid grid-cols-2 gap-2; }
+.visibility-dialog-actions .home-button { @apply min-h-9 text-sm; }
 .details-dialog > header { @apply mb-4; }
 .details-dialog.gallery-dialog { @apply w-[min(94vw,820px)]; }
 .gallery-dialog img { @apply mb-3 block max-h-[65vh] w-full rounded-xl object-contain; }

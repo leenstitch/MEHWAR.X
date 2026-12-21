@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
         '/api/v1/housing/featured': homeProxy,
         '/api/services/featured': homeProxy,
         '/api/services/categories': homeProxy,
-        '/api': { target: API_PROXY_TARGET || 'http://localhost:5150', changeOrigin: true },
+        '/api': { target: API_PROXY_TARGET || homeTarget, changeOrigin: true },
       },
     },
   }

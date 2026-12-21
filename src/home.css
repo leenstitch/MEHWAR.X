@@ -49,15 +49,22 @@
   @apply min-h-9 rounded-full bg-[var(--panel)] px-3 text-xs;
 }
 .home-nav .nav-actions .theme-button span { @apply text-sm; }
+.home-nav .nav-actions .nav-theme-toggle { @apply relative size-10 shrink-0 justify-center p-0; }
+.nav-theme-toggle::after {
+  @apply pointer-events-none absolute left-1/2 top-full z-10 mt-2 w-max -translate-x-1/2 -translate-y-1 rounded-lg border border-solid border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs text-[color:var(--text)] opacity-0 [box-shadow:var(--shadow)] [content:attr(data-tooltip)] motion-safe:transition motion-safe:duration-150;
+}
+.nav-theme-toggle:hover::after, .nav-theme-toggle:focus-visible::after { @apply translate-y-0 opacity-100; }
 .nav-links, .nav-actions { @apply [gap:clamp(8px,_1.2vw,_18px)]; }
 .nav-links a, .nav-actions > a, .publish-menu summary { @apply whitespace-nowrap [font-size:14px]; }
 .nav-links a, .nav-actions > a:not(.home-button) { @apply text-[color:var(--text)] no-underline; }
 .nav-links a[aria-current] { @apply underline [text-underline-offset:8px]; }
 .nav-links a[aria-current], .nav-links a:hover, .nav-actions > a:not(.home-button):hover { @apply text-[color:var(--link)]; }
 .home-nav .menu-toggle { @apply hidden; }
+.mobile-navigation { @apply hidden; }
 
 .publish-menu { @apply relative font-bold; }
-.publish-menu summary { @apply cursor-pointer rounded-lg [border:1px_solid_var(--border)] px-3 py-1.5; }
+.publish-menu summary { @apply cursor-pointer rounded-lg px-3 py-1.5; }
+.publish-menu summary:hover { @apply text-[color:var(--link)]; }
 .publish-menu > div {
   @apply absolute [top:100%] [inset-inline-start:0] grid w-max [min-width:144px] p-[4px] [border:1px_solid_var(--border)] rounded-[10px] [background:var(--surface)] [box-shadow:var(--shadow)];
 }
@@ -71,8 +78,7 @@
 .home-button:hover { @apply no-underline; }
 .home-button.primary { @apply [background:#176ac0] text-[#fff]; }
 .home-button.primary:hover { @apply [background:#12589f]; }
-.home-button.secondary { @apply text-[color:var(--text)] border-[var(--border)] [background:var(--surface)]; }
-.home-button.secondary:hover { @apply [background:var(--panel)]; }
+.home-button.secondary { @apply text-[color:var(--text)] border-[var(--border)] bg-[var(--surface)]; }
 .home-button.whatsapp { @apply [background:#12804a] text-[#fff]; }
 .home-button.whatsapp:hover { @apply [background:#0d693c]; }
 
@@ -266,11 +272,29 @@
   .home-nav { @apply justify-between; }
   .home-nav .menu-toggle { @apply inline-flex; }
   .home-navigation { @apply hidden; }
-  .home-navigation[data-open='true'] {
-    @apply absolute [inset:100%_0_auto] grid py-4 px-[var(--page-gutter)] [background:var(--surface)] [border-bottom:1px_solid_var(--border)] [box-shadow:var(--shadow)];
+  body:has(.mobile-navigation[open]) { @apply overflow-hidden; }
+  .mobile-navigation[open] {
+    @apply fixed inset-y-0 left-auto right-0 m-0 block h-dvh max-h-none w-[min(86vw,340px)] max-w-none overflow-y-auto border-0 bg-[var(--surface)] p-0 text-[color:var(--text)] [box-shadow:var(--shadow)];
   }
-  .nav-links, .nav-actions { @apply flex-wrap gap-[12px]; }
+  .mobile-navigation::backdrop { @apply bg-[#0b2545]/55; }
+  .mobile-navigation-body { @apply flex min-h-full flex-col gap-4 p-4; }
+  .mobile-navigation-heading { @apply flex items-center justify-between gap-3 border-0 border-b border-solid border-[var(--border)] pb-4; }
+  .mobile-navigation-close { @apply size-10 justify-center text-2xl; }
+  .mobile-navigation .nav-links { @apply grid items-stretch gap-1; }
+  .mobile-navigation .nav-links > a, .mobile-navigation .publish-menu summary { @apply block rounded-lg px-3 py-2.5; }
+  .mobile-navigation .nav-links a[aria-current] { @apply bg-[var(--panel)] no-underline; }
+  .mobile-navigation .publish-menu > div { @apply static mt-1 w-full shadow-none; }
+  .mobile-navigation .nav-actions { @apply mt-auto flex-wrap gap-2 border-0 border-t border-solid border-[var(--border)] pt-4; }
+  .mobile-navigation .nav-theme-toggle { @apply relative size-10 shrink-0 justify-center p-0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-navigation[open] { animation: mobile-navigation-in 240ms ease-out both; }
+  }
   .listing-grid { @apply [grid-template-columns:repeat(2,_minmax(0,_1fr))]; }
+}
+
+@keyframes mobile-navigation-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
 }
 
 @media (max-width: 650px) {
