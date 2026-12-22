@@ -55,7 +55,7 @@ public class SaveBuildingRequest
 public class RoomInput
 {
     [StringLength(50)] public string? RoomName { get; set; }
-    [Range(1, 20)] public int? Capacity { get; set; }
+    [Required, Range(1, 20)] public int? Capacity { get; set; }
     [Range(0, 20)] public int? AvailableSpots { get; set; }
     public bool IsReservedAsWhole { get; set; }
 

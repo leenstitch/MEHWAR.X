@@ -746,7 +746,7 @@ namespace MEHWARX.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SharedHousingId"));
 
-                    b.Property<int>("CityId")
+                    b.Property<int?>("CityId")
                         .HasColumnType("int");
 
                     b.Property<string>("ContactPhone")
@@ -758,7 +758,6 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("DetailedAddress")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
@@ -780,11 +779,10 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<bool>("IsSmoker")
+                    b.Property<bool?>("IsSmoker")
                         .HasColumnType("bit");
 
                     b.Property<string>("Major")
-                        .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
@@ -796,14 +794,13 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("RoommateDescription")
-                        .IsRequired()
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
                     b.Property<int>("RoommatesNeeded")
                         .HasColumnType("int");
 
-                    b.Property<bool>("SleepsEarly")
+                    b.Property<bool?>("SleepsEarly")
                         .HasColumnType("bit");
 
                     b.Property<int>("Status")
@@ -814,7 +811,7 @@ namespace MEHWARX.Data.Migrations
                     b.Property<int>("StudentId")
                         .HasColumnType("int");
 
-                    b.Property<int>("StudyYear")
+                    b.Property<int?>("StudyYear")
                         .HasMaxLength(50)
                         .HasColumnType("int");
 
@@ -823,7 +820,7 @@ namespace MEHWARX.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<int>("UniversityId")
+                    b.Property<int?>("UniversityId")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -1199,8 +1196,7 @@ namespace MEHWARX.Data.Migrations
                     b.HasOne("MEHWAR.Core.Entities.City", "City")
                         .WithMany("SharedHousingListings")
                         .HasForeignKey("CityId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("MEHWAR.Core.Entities.Identity.ApplicationUser", "Student")
                         .WithMany("SharedHousingListings")
@@ -1212,8 +1208,7 @@ namespace MEHWARX.Data.Migrations
                         .WithMany("SharedHousingListings")
                         .HasForeignKey("UniversityId", "CityId")
                         .HasPrincipalKey("UniversityId", "CityId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("City");
 

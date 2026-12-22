@@ -41,5 +41,5 @@ public class HousingRoom
     // Calculated Property - Not Stored in Database
 
     public int AvailableSpots =>
-        (int)(IsReservedAsWhole ? 0 : Capacity - OccupiedCount);
+     IsReservedAsWhole ? 0 : (Capacity ?? 0) - (OccupiedCount ?? 0);
 }

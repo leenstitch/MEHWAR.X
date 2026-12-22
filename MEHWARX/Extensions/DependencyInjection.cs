@@ -43,7 +43,8 @@ public static class DependencyInjection
         // Users
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserService, UserService>();
-
+        services.AddScoped<ISharedHousingRepository, SharedHousingRepository>();
+        services.AddScoped<ISharedHousingService, SharedHousingService>();
         return services;
     }
 }

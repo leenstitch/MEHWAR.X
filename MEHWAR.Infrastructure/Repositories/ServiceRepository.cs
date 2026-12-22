@@ -19,7 +19,8 @@ public class ServiceRepository : IServiceRepository
             .AsNoTracking()
             .Where(s => s.IsFeatured
                      && s.Status == ListingStatus.Active
-                     && !s.IsHiddenByAdmin);
+                     && !s.IsHiddenByAdmin
+                     && !s.IsHiddenByProvider);
 
         // بدون categoryId = كل الخدمات المميزة
         if (categoryId.HasValue)

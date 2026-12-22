@@ -63,13 +63,11 @@ public class HousingBrowseRepository : IHousingBrowseRepository
             .Select(ToListItem(currentUserId ?? 0))
             .ToListAsync(ct);
 
-        return new PagedResult<HousingListItemDto>
-        {
-            Items = items,
-            Page = f.Page,
-            PageSize = f.PageSize,
-            TotalCount = total
-        };
+        return new PagedResult<HousingListItemDto>(
+     items,
+     f.Page,
+     f.PageSize,
+     total);
     }
 
     // ---------- سكنات المستخدم (ظاهرة + مخفية منه + مخفية من الأدمن، بدون المسودات) ----------

@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace MEHWAR.API.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Roles = "HousingOwner")]
 [Route("api/v1/housing")]
 public class HousingManagementController : ControllerBase
 {
