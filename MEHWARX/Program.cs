@@ -18,6 +18,7 @@ using CloudinaryDotNet;
 using MEHWAR.Infrastructure.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddUserSecrets<Program>();
 var config = builder.Configuration;
 
 var cloudinarySettings = config
@@ -117,7 +118,7 @@ builder.Services.AddSwaggerGen(options =>
         });
 });
 
-
+builder.Services.AddHttpClient();
 var app = builder.Build();
 //using (var scope = app.Services.CreateScope())
 //{

@@ -42,4 +42,5 @@ public class HousingRoom
 
     public int AvailableSpots =>
      IsReservedAsWhole ? 0 : (Capacity ?? 0) - (OccupiedCount ?? 0);
+    public decimal MonthlyPrice { get; set; }
 }

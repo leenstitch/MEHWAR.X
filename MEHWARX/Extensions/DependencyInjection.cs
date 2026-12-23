@@ -6,7 +6,7 @@ using MEHWAR.Core.Interfaces.Repositories;
 using MEHWAR.Core.Interfaces.Services;
 using MEHWAR.Infrastructure.Repositories;
 using MEHWAR.Infrastructure.Services;
-
+using MEHWAR.Application.DTOs.Assistant;
 namespace MEHWARX.Extensions;
 
 public static class DependencyInjection
@@ -45,6 +45,21 @@ public static class DependencyInjection
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<ISharedHousingRepository, SharedHousingRepository>();
         services.AddScoped<ISharedHousingService, SharedHousingService>();
+        services.AddScoped<IHousingSearchRepository, HousingSearchRepository>();
+        services.AddScoped<IHousingSearchService, HousingSearchService>();
+        // AI Housing Assistant
+        services.AddScoped<IAssistantRepository, AssistantRepository>();
+
+        services.AddScoped<IAssistantService, AssistantService>();
+
+        services.AddHttpClient<IGeminiService, GeminiService>(client =>
+        {
+            client.BaseAddress = new Uri(
+                "https://generativelanguage.googleapis.com/"
+            );
+
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
         return services;
     }
 }

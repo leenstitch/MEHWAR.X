@@ -363,6 +363,9 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<decimal>("MonthlyPrice")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int?>("NightstandsCount")
                         .HasColumnType("int");
 
