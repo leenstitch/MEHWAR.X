@@ -30,6 +30,7 @@ public class AssistantRepository(
     {
         return db.HousingListings
             .AsNoTracking()
+            .AsSplitQuery()
 
             .Include(h => h.Rooms)
 

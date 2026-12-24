@@ -15,6 +15,7 @@ public class HousingSearchRepository(ApplicationDbContext db)
     {
         return db.HousingListings
             .AsNoTracking()
+            .AsSplitQuery()
 
             .Include(h => h.Rooms)
 

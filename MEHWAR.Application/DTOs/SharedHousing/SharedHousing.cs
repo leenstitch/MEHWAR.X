@@ -1,4 +1,5 @@
-﻿using MEHWAR.Core.Enums;
+﻿using MEHWAR.Application.Validation;
+using MEHWAR.Core.Enums;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -10,6 +11,7 @@ namespace MEHWAR.Application.DTOs.SharedHousing
     public class SharedHousingRequest
     {
         [Required, StringLength(150, MinimumLength = 5)]
+        [NoHtml]
         public string Title { get; set; } = null!;
 
         [Required, Range(1, int.MaxValue)]
@@ -19,9 +21,11 @@ namespace MEHWAR.Application.DTOs.SharedHousing
         public int? UniversityId { get; set; }
 
         [Required, StringLength(200)]
+        [NoHtml]
         public string GeneralAddress { get; set; } = null!;
 
         [Required, StringLength(500)]
+        [NoHtml]
         public string DetailedAddress { get; set; } = null!;
 
         [Required, Range(1d, 10000d)]
@@ -31,15 +35,18 @@ namespace MEHWAR.Application.DTOs.SharedHousing
         public GenderType? GenderType { get; set; }
 
         [Required, StringLength(1000, MinimumLength = 10)]
+        [NoHtml]
         public string RoommateDescription { get; set; } = null!;
 
         [Required] public bool? SleepsEarly { get; set; }
         [Required] public bool? IsSmoker { get; set; }
 
         [StringLength(500)]
+        [NoHtml]
         public string? OtherHabits { get; set; }
 
         [Required, StringLength(100)]
+        [NoHtml]
         public string Major { get; set; } = null!;
 
         [Required, Range(1, 7)]
@@ -80,17 +87,23 @@ namespace MEHWAR.Application.DTOs.SharedHousing
     // المسودة: كل الحقول اختيارية، والتحقق الكامل عند النشر
     public class SharedHousingDraftRequest
     {
+        [NoHtml]
         [StringLength(150)] public string? Title { get; set; }
         public int? CityId { get; set; }
         public int? UniversityId { get; set; }
+        [NoHtml]
         [StringLength(200)] public string? GeneralAddress { get; set; }
+        [NoHtml]
         [StringLength(500)] public string? DetailedAddress { get; set; }
         [Range(1d, 10000d)] public decimal? MonthlyPrice { get; set; }
         [EnumDataType(typeof(GenderType))] public GenderType? GenderType { get; set; }
+        [NoHtml]
         [StringLength(1000)] public string? RoommateDescription { get; set; }
         public bool? SleepsEarly { get; set; }
         public bool? IsSmoker { get; set; }
+        [NoHtml]
         [StringLength(500)] public string? OtherHabits { get; set; }
+        [NoHtml]
         [StringLength(100)] public string? Major { get; set; }
         [Range(1, 7)] public int? StudyYear { get; set; }
         [Range(1, 10)] public int? RoommatesNeeded { get; set; }

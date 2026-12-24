@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using MEHWAR.Application.Validation;
+using System.ComponentModel.DataAnnotations;
 using MEHWAR.Core.Enums;
 
 namespace MEHWAR.Application.DTOs.Home;
@@ -7,6 +8,7 @@ namespace MEHWAR.Application.DTOs.Home;
 public class SaveBasicsRequest
 {
     [Required, StringLength(150)]
+    [NoHtml]
     public string Title { get; set; } = null!;
 
     [Range(1, int.MaxValue)] public int CityId { get; set; }
@@ -14,6 +16,7 @@ public class SaveBasicsRequest
     [Range(1, int.MaxValue)] public int HousingTypeId { get; set; }
 
     [Required, StringLength(200)]
+    [NoHtml]
     public string GeneralAddress { get; set; } = null!;
 
     [Range(1, 120)]
@@ -54,6 +57,7 @@ public class SaveBuildingRequest
 // ---------- المرحلة 3: الغرف ----------
 public class RoomInput
 {
+    [NoHtml]
     [StringLength(50)] public string? RoomName { get; set; }
     [Required, Range(1, 20)] public int? Capacity { get; set; }
     [Range(0, 20)] public int? AvailableSpots { get; set; }
@@ -79,6 +83,7 @@ public class UpdateRoomAvailabilityRequest
 }
 public class SaveRoomsRequest
 {
+    [MaxLength(20)]
     public List<RoomInput> Rooms { get; set; } = new();
 }
 
@@ -90,9 +95,11 @@ public class RoomDto : RoomInput
 // ---------- المرحلة 4: التجهيزات والشروط ----------
 public class SaveAmenitiesRequest
 {
+    [MaxLength(100)]
     public List<int> AmenityIds { get; set; } = new();
 
     [StringLength(500)]
+    [NoHtml]
     public string? Notes { get; set; }
 }
 
@@ -106,6 +113,7 @@ public class SaveContactRequest
 
 public class ReorderImagesRequest
 {
+    [MaxLength(12)]
     [Required] public List<int> ImageIds { get; set; } = new();   // بالترتيب الجديد
     public int CoverImageId { get; set; }
 }
