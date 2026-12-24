@@ -240,9 +240,9 @@ function OwnerActions({ item, onSave }) {
 export default function HousingPage({ user, onLogout }) {
   const { theme, changeTheme } = useTheme()
   const query = new URLSearchParams(window.location.search)
-  const ownerPreview = query.get('view') === 'owner'
+  const ownerPreview = import.meta.env.DEV && query.get('view') === 'owner'
   const mine = query.get('view') === 'mine'
-  const [loadingPreview, setLoadingPreview] = useState(query.get('state') === 'loading')
+  const [loadingPreview, setLoadingPreview] = useState(import.meta.env.DEV && query.get('state') === 'loading')
   const [ownerListing, setOwnerListing] = useState(ownerExample)
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -309,7 +309,7 @@ export default function HousingPage({ user, onLogout }) {
                 <label>ترتيب <select className="catalog-sort" value={sort} onChange={(event) => setSort(event.target.value)}>
                   <option value="newest">الأحدث</option><option value="low">الأقل سعراً</option><option value="high">الأعلى سعراً</option>
                 </select></label>
-                <button type="button" className="catalog-sort" aria-pressed={loadingPreview} onClick={() => setLoadingPreview(!loadingPreview)}>معاينة التحميل</button>
+                {import.meta.env.DEV && <button type="button" className="catalog-sort" aria-pressed={loadingPreview} onClick={() => setLoadingPreview(!loadingPreview)}>معاينة التحميل</button>}
               </div>
             </div>
             <AppliedFilters filters={filters} onReset={resetFilters} onRemove={(field, value) => {

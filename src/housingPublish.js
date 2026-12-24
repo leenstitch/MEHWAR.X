@@ -1,4 +1,4 @@
-import { authenticatedRequest, getOptions } from './api.js'
+import { authenticatedRequest, getOptions, safeId } from './api.js'
 
 const housingPath = '/api/v1/housing'
 export const housingTypes = { 'استوديو': 1, 'غرفة': 2, 'شقة مشتركة': 3 }
@@ -51,22 +51,22 @@ export function getCurrentHousingDraft(signal) {
   return authenticatedRequest(`${housingPath}/drafts/current`, { signal })
 }
 
-export function getHousingDraft(id, signal) {
-  return authenticatedRequest(`${housingPath}/${id}/draft`, { signal })
+export async function getHousingDraft(id, signal) {
+  return authenticatedRequest(`${housingPath}/${safeId(id)}/draft`, { signal })
 }
 
-export function uploadHousingImages(id, photos) {
+export async function uploadHousingImages(id, photos) {
   const files = new FormData()
   for (const photo of photos) files.append('files', photo)
-  return authenticatedRequest(`${housingPath}/${id}/images`, { method: 'POST', body: files })
+  return authenticatedRequest(`${housingPath}/${safeId(id)}/images`, { method: 'POST', body: files })
 }
 
-export function deleteHousingImage(id, imageId) {
-  return authenticatedRequest(`${housingPath}/${id}/images/${imageId}`, { method: 'DELETE' })
+export async function deleteHousingImage(id, imageId) {
+  return authenticatedRequest(`${housingPath}/${safeId(id)}/images/${safeId(imageId)}`, { method: 'DELETE' })
 }
 
-export function orderHousingImages(id, imageIds) {
-  return authenticatedRequest(`${housingPath}/${id}/images/order`, { method: 'PUT', body: { imageIds, coverImageId: imageIds[0] } })
+export async function orderHousingImages(id, imageIds) {
+  return authenticatedRequest(`${housingPath}/${safeId(id)}/images/order`, { method: 'PUT', body: { imageIds, coverImageId: imageIds[0] } })
 }
 
 export function sortHousingImages(images) {
@@ -112,12 +112,12 @@ export async function restoreHousingDraft(signal) {
 }
 
 export async function saveHousingStage({ fields, rooms, housingId }, step) {
-  const put = (section, body) => authenticatedRequest(`${housingPath}/${housingId}/${section}`, { method: 'PUT', body })
+  const put = (section, body) => authenticatedRequest(`${housingPath}/${safeId(housingId)}/${section}`, { method: 'PUT', body })
   if (step === 0) {
     const basics = await basicsPayload(fields)
     if (housingId) return put('basics', basics)
     const current = await getCurrentHousingDraft()
-    if (current) return authenticatedRequest(`${housingPath}/${current.housingId}/basics`, { method: 'PUT', body: basics })
+    if (current) return authenticatedRequest(`${housingPath}/${safeId(current.housingId)}/basics`, { method: 'PUT', body: basics })
     return authenticatedRequest(housingPath, { method: 'POST', body: basics })
   }
   if (!housingId) throw new Error('ارجع للأساسيات واحفظها أولاً.')
@@ -159,7 +159,7 @@ export async function saveHousingStage({ fields, rooms, housingId }, step) {
 
 export async function publishHousing({ photos, housingId }, phone, rememberPhotos) {
   if (!housingId) throw new Error('احفظ الأساسيات أولاً.')
-  const path = `${housingPath}/${housingId}`
+  const path = `${housingPath}/${safeId(housingId)}`
   const serverDraft = await getCurrentHousingDraft()
   if (serverDraft?.housingId !== housingId) {
     const existing = await authenticatedRequest(path)

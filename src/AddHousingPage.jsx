@@ -17,7 +17,7 @@ import bulbIcon from './assets/ui-lightbulb.svg'
 import heroPhoto from './assets/home/room-hero.jpg'
 import { housingPreview } from './housingPreview.js'
 import { deleteHousingImage, generalHousingEquipment, getHousingDraft, getHousingUniversity, housingTypes, housingUniversities, kitchenHousingEquipment, orderHousingImages, publishHousing, restoreHousingDraft, saveHousingStage, sortHousingImages, uploadHousingImages } from './housingPublish.js'
-import { authenticatedRequest, getHousingDetails, getOptions } from './api.js'
+import { authenticatedRequest, getHousingDetails, getOptions, safeId } from './api.js'
 import './add-housing.css'
 
 const stages = ['الأساسيات', 'العمارة', 'الغرف', 'التجهيزات والشروط', 'الصور والتواصل']
@@ -528,7 +528,7 @@ function EditHousingBasics({ id, user, onLogout }) {
       if (!city || !university) throw new Error('اختار المدينة والجامعة من القائمة.')
       const housingTypeId = housingTypes[fields.housingType]
       if (!housingTypeId) throw new Error('معرّف نوع السكن المختار لسه مش متوفر.')
-      await authenticatedRequest(`/api/v1/housing/${id}/basics`, {
+      await authenticatedRequest(`/api/v1/housing/${safeId(id)}/basics`, {
         method: 'PUT',
         body: {
           title: fields.title.trim(), generalAddress: fields.address.trim(), cityId: city.id,

@@ -3,6 +3,13 @@ const sessionKey = 'mehwar-has-session'
 let session = null
 let refreshRequest = null
 
+// Ids can come from the page URL, so never let them change the API route (e.g. "../auth/logout").
+export function safeId(id) {
+  const value = String(id ?? '')
+  if (!/^[A-Za-z0-9-]{1,64}$/.test(value)) throw new Error('رابط الإعلان غير صالح.')
+  return value
+}
+
 async function request(path, { method = 'GET', body, token, signal, credentials = 'include' } = {}) {
   const headers = { Accept: 'application/json' }
   const multipart = body instanceof FormData
@@ -33,7 +40,8 @@ async function request(path, { method = 'GET', body, token, signal, credentials 
       409: 'حالة الإعلان تغيّرت. افتح النموذج من جديد.',
     }[response.status] ?? (response.ok ? 'السيرفر رجّع رد غير متوقع.' : `السيرفر ما قدر يكمل الطلب (رمز ${response.status}).`)
     const detail = typeof data === 'string' ? data : data?.detail || data?.title
-    const error = new Error(data?.message || validation || detail || fallback)
+    // Server errors may carry internal details (stack traces, SQL): show the generic text only.
+    const error = new Error(response.status >= 500 ? fallback : data?.message || validation || detail || fallback)
     error.status = response.status
     error.validation = data?.errors
     error.traceId = data?.traceId || response.headers.get('x-request-id')
@@ -132,8 +140,8 @@ export async function getHousingCatalog(signal) {
   }))
 }
 
-export function getHousingDetails(id, signal) {
-  const path = `/api/v1/housing/${encodeURIComponent(id)}`
+export async function getHousingDetails(id, signal) {
+  const path = `/api/v1/housing/${safeId(id)}`
   return session ? authenticatedRequest(path, { signal }) : request(path, { signal, credentials: 'omit' })
 }
 
@@ -142,12 +150,12 @@ export async function getMyHousing(signal) {
   return items.map((item) => ({ ...item, amenities: includedHousingAmenities(item) }))
 }
 
-export function setHousingVisibility(id, isVisible) {
-  return authenticatedRequest(`/api/v1/housing/${id}/visibility`, { method: 'PATCH', body: { isVisible } })
+export async function setHousingVisibility(id, isVisible) {
+  return authenticatedRequest(`/api/v1/housing/${safeId(id)}/visibility`, { method: 'PATCH', body: { isVisible } })
 }
 
-export function setRoomAvailability(id, roomId, availableSpots, isReservedAsWhole) {
-  return authenticatedRequest(`/api/v1/housing/${id}/rooms/${roomId}/availability`, {
+export async function setRoomAvailability(id, roomId, availableSpots, isReservedAsWhole) {
+  return authenticatedRequest(`/api/v1/housing/${safeId(id)}/rooms/${safeId(roomId)}/availability`, {
     method: 'PUT', body: { availableSpots, isReservedAsWhole },
   })
 }
