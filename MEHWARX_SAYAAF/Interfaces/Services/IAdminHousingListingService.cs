@@ -1,0 +1,8 @@
+using MEHWARX_SAYAAF.DTOs;
+
+namespace MEHWARX_SAYAAF.Interfaces.Services;
+
+public interface IAdminHousingListingService
+{
+    Task<AdminActionResult> FeatureAsync(int id);
+}
