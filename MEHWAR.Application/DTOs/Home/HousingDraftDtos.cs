@@ -71,6 +71,8 @@ public class RoomInput
     public bool HasBalcony { get; set; }
     public bool HasAC { get; set; }
     public bool HasHeating { get; set; }
+    [Range(1, 100000, ErrorMessage = "سعر الغرفة مطلوب")]
+    public decimal MonthlyPrice { get; set; }   // حصة الطالب الواحد
 }
 public class UpdateRoomAvailabilityRequest
 {

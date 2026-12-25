@@ -1,4 +1,6 @@
-﻿namespace MEHWAR.Core.Entities;
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace MEHWAR.Core.Entities;
 
 public class HousingRoom
 {
@@ -42,5 +44,8 @@ public class HousingRoom
 
     public int AvailableSpots =>
      IsReservedAsWhole ? 0 : (Capacity ?? 0) - (OccupiedCount ?? 0);
+    [Range(1, 100000, ErrorMessage = "سعر الغرفة مطلوب")]
     public decimal MonthlyPrice { get; set; }
+   
+
 }

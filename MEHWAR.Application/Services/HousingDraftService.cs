@@ -121,7 +121,8 @@ public class HousingDraftService : IHousingDraftService
             HasWindow = r.HasWindow,
             HasBalcony = r.HasBalcony,
             HasAC = r.HasAC,
-            HasHeating = r.HasHeating
+            HasHeating = r.HasHeating,
+            MonthlyPrice = r.MonthlyPrice
         }));
 
         h.UpdatedAt = DateTime.UtcNow;
@@ -493,7 +494,8 @@ public class HousingDraftService : IHousingDraftService
         HasWindow = r.HasWindow,
         HasBalcony = r.HasBalcony,
         HasAC = r.HasAC,
-        HasHeating = r.HasHeating
+        HasHeating = r.HasHeating,
+        MonthlyPrice = r.MonthlyPrice
     };
 
     private async Task<DraftStatusDto> BuildStatusAsync(int id, CancellationToken ct)
