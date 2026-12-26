@@ -27,7 +27,7 @@ public class HousingListing
     public string ? DetailedAddress { get; set; } = null!;
 
     public decimal MonthlyPrice { get; set; }
-
+    public decimal MaxMonthlyPrice { get; set; }
     public GenderType GenderType { get; set; }
 
     public bool IsFurnished { get; set; }

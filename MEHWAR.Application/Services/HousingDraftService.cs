@@ -124,6 +124,8 @@ public class HousingDraftService : IHousingDraftService
             HasHeating = r.HasHeating,
             MonthlyPrice = r.MonthlyPrice
         }));
+        h.MonthlyPrice = req.Rooms.Count == 0 ? 0 : req.Rooms.Min(r => r.MonthlyPrice);
+        h.MaxMonthlyPrice = req.Rooms.Count == 0 ? 0 : req.Rooms.Max(r => r.MonthlyPrice);
 
         h.UpdatedAt = DateTime.UtcNow;
         await _repo.SaveChangesAsync(ct);
@@ -364,7 +366,7 @@ public class HousingDraftService : IHousingDraftService
                 WalkingMinutesToUniversity = h.WalkingMinutesToUniversity,
                 GenderType = h.GenderType,
                 IsFurnished = h.IsFurnished,
-                MonthlyPrice = h.MonthlyPrice,
+                
                 AvailableFrom = h.AvailableFrom,
                 IncludesBills = h.IncludesBills,
                 IncludesInternet = h.IncludesInternet,
@@ -469,7 +471,6 @@ public class HousingDraftService : IHousingDraftService
         h.WalkingMinutesToUniversity = r.WalkingMinutesToUniversity;
         h.GenderType = r.GenderType;
         h.IsFurnished = r.IsFurnished;
-        h.MonthlyPrice = r.MonthlyPrice;
         h.AvailableFrom = r.AvailableFrom;
         h.IncludesBills = r.IncludesBills;
         h.IncludesInternet = r.IncludesInternet;

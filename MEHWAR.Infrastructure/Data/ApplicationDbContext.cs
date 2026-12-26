@@ -342,7 +342,8 @@ public class ApplicationDbContext
 
             entity.Property(h => h.IsVerified)
                 .HasDefaultValue(false);
-
+            entity.Property(h => h.MaxMonthlyPrice)
+              .HasColumnType("decimal(10,2)");
             entity.Property(h => h.CreatedAt)
                 .IsRequired();
 
@@ -439,7 +440,8 @@ public class ApplicationDbContext
 
             entity.Property(r => r.IsReservedAsWhole)
                 .HasDefaultValue(false);
-
+            entity.Property(r => r.MonthlyPrice)
+                .HasColumnType("decimal(10,2)");
             entity.HasIndex(r => r.HousingId);
 
             entity.HasOne(r => r.HousingListing)

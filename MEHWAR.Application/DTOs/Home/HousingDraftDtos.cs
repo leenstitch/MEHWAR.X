@@ -174,6 +174,7 @@ public class HousingFullDto
     public string? Notes { get; set; }
 
     public decimal MonthlyPrice { get; set; }
+    public decimal MaxMonthlyPrice { get; set; }
     public DateTime? AvailableFrom { get; set; }
     public GenderType GenderType { get; set; }
     public bool IsFurnished { get; set; }

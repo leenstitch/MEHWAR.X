@@ -45,6 +45,7 @@ public class HousingListItemDto
     public int HousingId { get; set; }
     public string Title { get; set; } = null!;
     public decimal MonthlyPrice { get; set; }
+    public decimal MaxMonthlyPrice { get; set; }
     public string GeneralAddress { get; set; } = null!;
     public string CityName { get; set; } = null!;
     public string UniversityName { get; set; } = null!;

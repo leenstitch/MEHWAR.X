@@ -27,10 +27,10 @@ public class HousingBrowseRepository : IHousingBrowseRepository
         if (f.UniversityId.HasValue)
             query = query.Where(h => h.UniversityId == f.UniversityId.Value);
 
-        if (f.MinPrice.HasValue)
-            query = query.Where(h => h.MonthlyPrice >= f.MinPrice.Value);
-        if (f.MaxPrice.HasValue)
-            query = query.Where(h => h.MonthlyPrice <= f.MaxPrice.Value);
+        if (f.MinPrice.HasValue || f.MaxPrice.HasValue)
+            query = query.Where(h => h.Rooms.Any(r =>
+                (f.MinPrice == null || r.MonthlyPrice >= f.MinPrice) &&
+                (f.MaxPrice == null || r.MonthlyPrice <= f.MaxPrice)));
 
         // السكنات بدون وقت مشي بتطلع من النتائج لما تفعّل فلتر وقت المشي
         if (f.MinWalkingMinutes.HasValue)
@@ -86,6 +86,7 @@ public class HousingBrowseRepository : IHousingBrowseRepository
             HousingId = h.HousingId,
             Title = h.Title,
             MonthlyPrice = h.MonthlyPrice,
+            MaxMonthlyPrice = h.MaxMonthlyPrice,
             GeneralAddress = h.GeneralAddress,
             CityName = h.City.Name,
             UniversityName = h.University.Name,
@@ -114,6 +115,7 @@ public class HousingBrowseRepository : IHousingBrowseRepository
             AreaSqm = h.Details != null ? h.Details.AreaSqm : null,
             TotalCapacity = (int)h.Rooms.Sum(r => r.Capacity),
             IsHiddenByAdmin = h.IsHiddenByAdmin
+            
         };
 
     // ---------- تفاصيل سكن واحد ----------
@@ -149,6 +151,7 @@ public class HousingBrowseRepository : IHousingBrowseRepository
             Title = h.Title,
             Notes = h.Notes,
             MonthlyPrice = h.MonthlyPrice,
+            MaxMonthlyPrice = h.MaxMonthlyPrice,
             AvailableFrom = h.AvailableFrom,
             GenderType = h.GenderType,
             IsFurnished = h.IsFurnished,
@@ -198,7 +201,9 @@ public class HousingBrowseRepository : IHousingBrowseRepository
                 HasWindow = r.HasWindow,
                 HasBalcony = r.HasBalcony,
                 HasAC = r.HasAC,
-                HasHeating = r.HasHeating
+                HasHeating = r.HasHeating,
+               
+                MonthlyPrice = r.MonthlyPrice
             }).ToList(),
             TotalAvailableSpots = rooms.Sum(r => r.AvailableSpots),
             Amenities = h.HousingAmenities
