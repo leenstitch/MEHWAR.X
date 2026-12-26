@@ -24,6 +24,7 @@ public class HousingDraftRepository : IHousingDraftRepository
             .Include(x => x.Rooms)
             .Include(x => x.HousingAmenities)
             .Include(x => x.Images)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(x => x.HousingId == id && x.OwnerId == ownerId, ct);
 
     public Task<int?> GetLatestDraftIdAsync(int ownerId, CancellationToken ct)

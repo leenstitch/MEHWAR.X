@@ -25,6 +25,7 @@ public class HousingRepository : IHousingRepository
                 HousingId = h.HousingId,
                 Title = h.Title,
                 MonthlyPrice = h.MonthlyPrice,
+                MaxMonthlyPrice = h.MaxMonthlyPrice,
                 GeneralAddress = h.GeneralAddress,
                 CityName = h.City.Name,
                 UniversityName = h.University.Name,
