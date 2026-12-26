@@ -1,4 +1,5 @@
-﻿using MEHWAR.Application.DTOs.Assistant;
+﻿using Microsoft.AspNetCore.RateLimiting;
+using MEHWAR.Application.DTOs.Assistant;
 using MEHWAR.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,6 +9,7 @@ namespace MEHWARX.Controllers;
 [ApiController]
 [Route("api/assistant")]
 [Authorize(Roles = "Student")]
+[EnableRateLimiting("ai")]
 public class AssistantController(
     IAssistantService assistantService
 ) : ControllerBase

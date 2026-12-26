@@ -1,5 +1,4 @@
 using System.Text;
-using MEHWAR.Application.Exceptions;
 using MEHWAR.Application.Interfaces.Repositories;
 using MEHWAR.Application.Interfaces.Services;
 using MEHWAR.Application.Services;
@@ -36,16 +35,12 @@ var cloudinary = new Cloudinary(cloudinaryAccount);
 builder.Services.AddSingleton(cloudinary);
 var connectionString = config.GetConnectionString("DefaultConnection");
 
-builder.Services.AddCors(options =>
+builder.Services.AddApiSecurity(config);
+// Small bodies by default; the image upload endpoint raises its own limit.
+builder.WebHost.ConfigureKestrel(o =>
 {
-    options.AddPolicy("FrontendPolicy", policy =>
-    {
-        policy
-            .SetIsOriginAllowed(_ => true)
-            .AllowAnyHeader()
-            .AllowAnyMethod()
-            .AllowCredentials();
-    });
+    o.AddServerHeader = false;
+    o.Limits.MaxRequestBodySize = 1024 * 1024;
 });
 
 Console.WriteLine($"Environment: {builder.Environment.EnvironmentName}");
@@ -60,7 +55,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(o =>
 builder.Services.AddIdentityCore<ApplicationUser>(o =>
 {
     o.User.RequireUniqueEmail = false;
-    o.Password.RequiredLength = 8;
+    o.Password.RequiredLength = 10;
     o.Password.RequireUppercase = false;
     o.Password.RequireNonAlphanumeric = false;
 })
@@ -79,6 +74,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = config["Jwt:Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"]!)),
             ValidateIssuerSigningKey = true,
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
             ClockSkew = TimeSpan.Zero,
             NameClaimType = "sub",
             RoleClaimType = "role"
@@ -137,25 +133,27 @@ var app = builder.Build();
 //        services.GetRequiredService<IConfiguration>());
 //}
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseSecurityHeaders();
+app.UseSafeErrors();
 
-app.Use(async (context, next) =>
+if (app.Environment.IsDevelopment())
 {
-    try { await next(); }
-    catch (AuthException ex)
-    {
-        context.Response.StatusCode = ex.StatusCode;
-        await context.Response.WriteAsJsonAsync(new { message = ex.Message });
-    }
-});
-
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+else
+{
+    app.UseHsts();
+}
 
 app.UseHttpsRedirection();
 
-app.UseCors("FrontendPolicy");
+app.UseCors(SecurityExtensions.CorsPolicy);
 
 app.UseAuthentication();
+
+// After authentication so limits can be per user
+app.UseRateLimiter();
 
 app.UseAuthorization();
 

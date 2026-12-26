@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using MEHWAR.Application.Validation;
+using System.ComponentModel.DataAnnotations;
 
 namespace MEHWAR.Application.DTOs.Auth;
 
@@ -8,6 +9,7 @@ public class RegisterProviderRequest
     [MinLength(2)]
     [MaxLength(150)]
     [RegularExpression(@"^[^<>]*$", ErrorMessage = "اسم المحل يحتوي على رموز غير مسموحة")]
+    [NoHtml]
     public string BusinessName { get; set; } = null!;
 
     [Range(1, int.MaxValue)]
