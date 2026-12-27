@@ -87,7 +87,7 @@ namespace MEHWAR.Application.Services
                 return ServiceResult<SharedHousingDetails>.Fail(ErrorType.Forbidden, "الإعلان متاح للطلاب فقط");
             if (r.CityId is { } city && !await repo.CityExistsAsync(city, ct))
                 return ServiceResult<SharedHousingDetails>.Fail(ErrorType.Validation, "المدينة غير موجودة");
-            if (r.UniversityId is { } uni && !await repo.UniversityExistsAsync(uni, ct))
+            if (r.UniversityId is { } uni && !await repo.UniversityExistsAsync(uni, r.CityId, ct))
                 return ServiceResult<SharedHousingDetails>.Fail(ErrorType.Validation, "الجامعة غير موجودة");
 
             var x = await repo.GetDraftAsync(userId, ct);
@@ -183,7 +183,7 @@ namespace MEHWAR.Application.Services
         private async Task<string?> CheckLookupsAsync(SharedHousingRequest r, CancellationToken ct)
         {
             if (!await repo.CityExistsAsync(r.CityId!.Value, ct)) return "المدينة غير موجودة";
-            if (!await repo.UniversityExistsAsync(r.UniversityId!.Value, ct)) return "الجامعة غير موجودة";
+            if (!await repo.UniversityExistsAsync(r.UniversityId!.Value, r.CityId, ct)) return "الجامعة غير موجودة بهالمدينة";
             return null;
         }
 

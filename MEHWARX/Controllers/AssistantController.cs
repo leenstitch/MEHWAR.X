@@ -8,7 +8,7 @@ namespace MEHWARX.Controllers;
 
 [ApiController]
 [Route("api/assistant")]
-[Authorize(Roles = "Student")]
+//[Authorize(Roles = "Student")]
 [EnableRateLimiting("ai")]
 public class AssistantController(
     IAssistantService assistantService
@@ -51,26 +51,5 @@ public class AssistantController(
         }
     }
 
-    [HttpPost("compare")]
-    public async Task<IActionResult> Compare(
-        [FromBody] HousingComparisonRequest request,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var result = await assistantService.CompareAsync(
-                request,
-                cancellationToken
-            );
-
-            return Ok(result);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new
-            {
-                message = ex.Message
-            });
-        }
-    }
+  
 }

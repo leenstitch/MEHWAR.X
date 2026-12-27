@@ -12,6 +12,6 @@ public class HousingService : IHousingService
 
     public HousingService(IHousingRepository housingRepo) => _housingRepo = housingRepo;
 
-    public Task<List<FeaturedHousingDto>> GetFeaturedAsync(int take, CancellationToken ct)
-        => _housingRepo.GetFeaturedAsync(take, ct);
+    public Task<List<FeaturedHousingDto>> GetFeaturedAsync(int take, bool showPhone, CancellationToken ct)
+     => _housingRepo.GetFeaturedAsync(take, showPhone, ct);
 }

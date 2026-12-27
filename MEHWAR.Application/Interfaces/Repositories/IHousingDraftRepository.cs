@@ -13,7 +13,7 @@ public interface IHousingDraftRepository
 
     // التحقق من وجود القيم المرجعية
     Task<bool> CityExistsAsync(int cityId, CancellationToken ct);
-    Task<bool> UniversityExistsAsync(int universityId, CancellationToken ct);
+    Task<bool> UniversityExistsAsync(int universityId, int? cityId, CancellationToken ct);
     Task<bool> HousingTypeExistsAsync(int housingTypeId, CancellationToken ct);
 
     // العمارة

@@ -38,7 +38,7 @@ public class ApplicationDbContext
     public DbSet<HousingImage> HousingImages => Set<HousingImage>();
     public DbSet<HousingOwnerProfile> HousingOwnerProfiles
     => Set<HousingOwnerProfile>();
-
+    public DbSet<HousingSearchLog> HousingSearchLogs => Set<HousingSearchLog>();
     public DbSet<ProviderProfile> ProviderProfiles
         => Set<ProviderProfile>();
     // Shared Housing
@@ -693,6 +693,22 @@ public class ApplicationDbContext
             //        "CK_Service_WalkingMinutes",
             //        "[WalkingMinutesToUniversity] IS NULL OR [WalkingMinutesToUniversity] >= 0");
             //});
+        });
+
+        modelBuilder.Entity<HousingSearchLog>(e =>
+        {
+            e.HasIndex(x => x.ConversationId).IsUnique();
+            e.Property(x => x.MaxPrice).HasColumnType("decimal(10,2)");
+            e.Property(x => x.AmenityIds).HasMaxLength(500);
+            e.HasMany(x => x.Results).WithOne().HasForeignKey(r => r.LogId);
+        });
+
+        modelBuilder.Entity<HousingSearchLogResult>(e =>
+        {
+            e.Property(x => x.PricePerPerson).HasColumnType("decimal(10,2)");
+            e.HasOne(x => x.Housing).WithMany()
+                .HasForeignKey(x => x.HousingId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

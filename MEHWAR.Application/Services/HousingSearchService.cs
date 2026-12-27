@@ -5,289 +5,141 @@ using MEHWAR.Core.Entities;
 
 namespace MEHWAR.Application.Services;
 
-public class HousingSearchService(
-    IHousingSearchRepository repo
-) : IHousingSearchService
+public class HousingSearchService(IHousingSearchRepository repo) : IHousingSearchService
 {
-    public async Task<List<HousingMatchDto>> SearchAsync(
-        HousingSearchDto q)
+    public async Task<List<HousingMatchDto>> SearchAsync(HousingSearchDto q)
     {
-        var listings = await repo.GetCandidatesAsync(
-            q.UniversityId,
-            q.Gender
-        );
-
+        var places = Math.Clamp(q.PlacesCount, 1, 10);
+        var listings = await repo.GetCandidatesAsync(q.UniversityId, q.Gender);
         var results = new List<HousingMatchDto>();
 
-        foreach (var housing in listings)
+        foreach (var h in listings)
         {
-            foreach (var room in housing.Rooms)
-            {
-                if (!IsAvailable(room, q.WholeRoom))
-                    continue;
+            var rooms = Allocate(h, q, places);
+            if (rooms is null) continue;
 
-                var price = CalculateStudentPrice(
-                    room,
-                    q.WholeRoom
-                );
+            var total = rooms.Sum(r => r.Cost);
+            var perPerson = Math.Round(total / places, 2);
+            if (perPerson > q.MaxPrice) continue;
 
-                // الميزانية هي أقصى مبلغ سيدفعه الطالب.
-                if (price > q.MaxPrice)
-                    continue;
-
-                var match = Score(housing, room, q, price);
-
-                results.Add(match);
-            }
+            results.Add(Score(h, q, rooms, perPerson, total));
         }
 
-        // أفضل غرفة واحدة من كل إعلان سكن.
         return results
-            .GroupBy(x => x.HousingId)
-            .Select(g => g
-                .OrderByDescending(x => x.MatchPercent)
-                .ThenBy(x => x.Price)
-                .First())
             .OrderByDescending(x => x.MatchPercent)
-            .ThenBy(x => x.Price)
+            .ThenBy(x => x.TotalPrice)
             .Take(5)
             .ToList();
     }
 
-    private static bool IsAvailable(
-        HousingRoom room,
-        bool wholeRoom)
+    // أرخص توزيع للأماكن على غرف السكن، أو null إذا ما بيكفي
+    private static List<RoomAllocationDto>? Allocate(HousingListing h, HousingSearchDto q, int places)
     {
-        if (room.Capacity is null or <= 0)
-            return false;
+        if (q.RoomsCount > places) return null;
+        var maxRooms = q.RoomsCount ?? places;
 
-        var occupied = room.OccupiedCount ?? 0;
+        // best[عدد الغرف, عدد الأماكن]
+        var best = new (decimal Cost, List<RoomAllocationDto> Rooms)?[maxRooms + 1, places + 1];
+        best[0, 0] = (0, new());
 
-        // الغرفة محجوزة بالكامل مسبقاً.
-        if (room.IsReservedAsWhole)
-            return false;
-
-        if (wholeRoom)
+        foreach (var room in h.Rooms)
         {
-            // حجز الغرفة كاملة يحتاج أن تكون فارغة.
-            return occupied == 0;
+            var capacity = room.Capacity ?? 0;
+            var free = room.AvailableSpots;
+
+            if (capacity <= 0 || free <= 0 || room.MonthlyPrice <= 0) continue;
+            if (q.WholeRoom && (room.OccupiedCount ?? 0) > 0) continue;
+            if (!q.WholeRoom && room.MonthlyPrice > q.MaxPrice) continue;
+
+            for (var k = maxRooms - 1; k >= 0; k--)
+                for (var p = places - 1; p >= 0; p--)
+                {
+                    if (best[k, p] is not { } current) continue;
+
+                    for (var x = 1; x <= Math.Min(free, places - p); x++)
+                    {
+                        var cost = room.MonthlyPrice * (q.WholeRoom ? capacity : x);
+                        var newCost = current.Cost + cost;
+                        if (best[k + 1, p + x] is { } old && old.Cost <= newCost) continue;
+
+                        best[k + 1, p + x] = (newCost, new(current.Rooms)
+                    {
+                        new(room.RoomId, room.RoomName, x, capacity, free, room.MonthlyPrice, cost)
+                    });
+                    }
+                }
         }
 
-        // الحجز المشترك يحتاج مكاناً شاغراً.
-        return room.AvailableSpots > 0;
+        if (q.RoomsCount is { } wanted)
+            return wanted > 0 ? best[wanted, places]?.Rooms : null;
+
+        return Enumerable.Range(1, maxRooms)
+            .Where(k => best[k, places] is not null)
+            .OrderBy(k => best[k, places]!.Value.Cost)
+            .ThenBy(k => k)
+            .Select(k => best[k, places]!.Value.Rooms)
+            .FirstOrDefault();
     }
 
-    private static decimal CalculateStudentPrice(
-        HousingRoom room,
-        bool wholeRoom)
-    {
-        if (wholeRoom)
-            return room.MonthlyPrice;
-
-        return Math.Round(
-            room.MonthlyPrice / room.Capacity!.Value,
-            2
-        );
-    }
-
-    private static HousingMatchDto Score(
-        HousingListing h,
-        HousingRoom r,
-        HousingSearchDto q,
-        decimal studentPrice)
+    private static HousingMatchDto Score(HousingListing h, HousingSearchDto q,
+        List<RoomAllocationDto> rooms, decimal perPerson, decimal total)
     {
         var pros = new List<string>();
         var cons = new List<string>();
+        double earned = 0, max = 0;
 
-        double earned = 0;
-        double total = 0;
+        void Add(double weight, double ratio) { max += weight; earned += weight * ratio; }
 
-        void Check(
-            double weight,
-            double ratio,
-            string pro,
-            string con)
+        void Feature(double weight, bool? wanted, bool actual, string name)
         {
-            total += weight;
-            earned += weight * ratio;
-
-            if (ratio >= 1)
-                pros.Add(pro);
-            else
-                cons.Add(con);
+            if (wanted is null) return;
+            var ok = wanted == actual;
+            Add(weight, ok ? 1 : 0);
+            (ok ? pros : cons).Add($"{name}: {(actual ? "متوفر" : "غير متوفر")}");
         }
 
-        // 1. السعر
-        // جميع النتائج ضمن الميزانية، ونفضل الأقل تكلفة.
-        var priceRatio = q.MaxPrice <= 0
-            ? 0
-            : (double)(q.MaxPrice - studentPrice) /
-              (double)q.MaxPrice;
+        // السعر
+        var used = q.MaxPrice > 0 ? (double)(perPerson / q.MaxPrice) : 1;
+        Add(40, Math.Clamp(1 - used / 2, 0, 1));
+        if (used <= 0.85) pros.Add("السعر أقل من ميزانيتك");
+        else cons.Add("السعر قريب من حد ميزانيتك");
 
-        priceRatio = Math.Clamp(priceRatio, 0, 1);
-
-        Check(
-            40,
-            priceRatio,
-            "السعر أقل من ميزانيتك",
-            "السعر قريب من الحد الأعلى لميزانيتك"
-        );
-
-        // 2. المسافة
-        if (q.MaxWalkingMinutes.HasValue)
+        // المسافة
+        if (q.MaxWalkingMinutes is { } limit && h.WalkingMinutesToUniversity is { } minutes)
         {
-            if (h.WalkingMinutesToUniversity.HasValue)
-            {
-                var minutes = h.WalkingMinutesToUniversity.Value;
-
-                var ratio = minutes <= q.MaxWalkingMinutes.Value
-                    ? 1
-                    : Math.Max(
-                        0,
-                        1 - (minutes - q.MaxWalkingMinutes.Value) / 20.0
-                    );
-
-                Check(
-                    20,
-                    ratio,
-                    $"{minutes} دقيقة مشي للجامعة",
-                    $"المسافة {minutes} دقيقة مشي، وهي أبعد من تفضيلك"
-                );
-            }
+            Add(20, minutes <= limit ? 1 : Math.Max(0, 1 - (minutes - limit) / 20.0));
+            (minutes <= limit ? pros : cons).Add($"{minutes} دقيقة مشي للجامعة");
         }
 
-        // 3. الأثاث
-        if (q.Furnished.HasValue)
-        {
-            var matches = h.IsFurnished == q.Furnished.Value;
+        Feature(10, q.Furnished, h.IsFurnished, "الأثاث");
+        Feature(5, q.Internet, h.IncludesInternet, "الإنترنت");
+        Feature(5, q.Water, h.IncludesWater, "الماء");
+        Feature(5, q.Heating, h.IncludesHeating, "التدفئة");
+        Feature(5, q.Bills, h.IncludesBills, "الفواتير");
 
-            Check(
-                10,
-                matches ? 1 : 0,
-                q.Furnished.Value
-                    ? "السكن مفروش"
-                    : "السكن غير مفروش",
-                q.Furnished.Value
-                    ? "السكن غير مفروش"
-                    : "السكن مفروش"
-            );
+        // التجهيزات المطلوبة
+        if (q.AmenityIds is { Count: > 0 } wantedIds)
+        {
+            var found = h.HousingAmenities.Where(a => wantedIds.Contains(a.AmenityId)).ToList();
+            Add(20, (double)found.Count / wantedIds.Count);
+            pros.AddRange(found.Select(a => $"فيه {a.Amenity.Name}"));
+            if (found.Count < wantedIds.Count)
+                cons.Add($"ناقصه {wantedIds.Count - found.Count} من التجهيزات اللي طلبتها");
         }
 
-        // 4. الإنترنت
-        if (q.Internet.HasValue)
-        {
-            var matches = h.IncludesInternet == q.Internet.Value;
+        Add(10, h.IsVerified ? 1 : 0);
+        (h.IsVerified ? pros : cons).Add(h.IsVerified ? "السكن موثّق" : "السكن غير موثّق");
 
-            Check(
-                5,
-                matches ? 1 : 0,
-                q.Internet.Value
-                    ? "الإنترنت مشمول"
-                    : "الإنترنت غير مشمول",
-                q.Internet.Value
-                    ? "الإنترنت غير مشمول"
-                    : "الإنترنت مشمول"
-            );
-        }
-
-        // 5. الماء
-        if (q.Water.HasValue)
-        {
-            var matches = h.IncludesWater == q.Water.Value;
-
-            Check(
-                5,
-                matches ? 1 : 0,
-                q.Water.Value
-                    ? "الماء مشمول"
-                    : "الماء غير مشمول",
-                q.Water.Value
-                    ? "الماء غير مشمول"
-                    : "الماء مشمول"
-            );
-        }
-
-        // 6. التدفئة
-        if (q.Heating.HasValue)
-        {
-            var matches = h.IncludesHeating == q.Heating.Value;
-
-            Check(
-                5,
-                matches ? 1 : 0,
-                q.Heating.Value
-                    ? "التدفئة مشمولة"
-                    : "التدفئة غير مشمولة",
-                q.Heating.Value
-                    ? "التدفئة غير مشمولة"
-                    : "التدفئة مشمولة"
-            );
-        }
-
-        // 7. الفواتير
-        if (q.Bills.HasValue)
-        {
-            var matches = h.IncludesBills == q.Bills.Value;
-
-            Check(
-                5,
-                matches ? 1 : 0,
-                q.Bills.Value
-                    ? "الفواتير مشمولة"
-                    : "الفواتير غير مشمولة",
-                q.Bills.Value
-                    ? "الفواتير غير مشمولة"
-                    : "الفواتير مشمولة"
-            );
-        }
-
-        // 8. التوثيق
-        Check(
-            10,
-            h.IsVerified ? 1 : 0,
-            "السكن موثّق",
-            "السكن غير موثّق"
-        );
-
-        var percentage = total == 0
-            ? 0
-            : (int)Math.Round(earned / total * 100);
-
-        var amenities = h.HousingAmenities
-            .Where(x => x.Amenity != null)
-            .Select(x => x.Amenity.Name)
-            .Distinct()
-            .ToList();
-
-        var coverImage = h.Images
-            .FirstOrDefault(x => x.IsCover)?.ImageUrl
-            ?? h.Images
-                .OrderBy(x => x.DisplayOrder)
-                .FirstOrDefault()?.ImageUrl;
+        var cover = h.Images.FirstOrDefault(i => i.IsCover)?.ImageUrl
+            ?? h.Images.OrderBy(i => i.DisplayOrder).FirstOrDefault()?.ImageUrl;
 
         return new HousingMatchDto(
-            h.HousingId,
-            r.RoomId,
-            h.Title,
-            studentPrice,
-            r.MonthlyPrice,
-            r.Capacity!.Value,
-            r.AvailableSpots,
-            percentage,
-            h.WalkingMinutesToUniversity,
-            h.City?.Name,
-            h.University?.Name,
-            h.HousingType?.Name,
-            h.IsFurnished,
-            h.IncludesInternet,
-            h.IncludesWater,
-            h.IncludesHeating,
-            h.IncludesBills,
-            h.IsVerified,
-            coverImage,
-            amenities,
-            pros,
-            cons
-        );
+            h.HousingId, h.Title, perPerson, total, rooms,
+            (int)Math.Round(earned / max * 100), h.WalkingMinutesToUniversity,
+            h.City?.Name, h.University?.Name, h.HousingType?.Name,
+            h.IsFurnished, h.IncludesInternet, h.IncludesWater,
+            h.IncludesHeating, h.IncludesBills, h.IsVerified, cover,
+            h.HousingAmenities.Select(a => a.Amenity.Name).Distinct().ToList(),
+            pros, cons);
     }
 }

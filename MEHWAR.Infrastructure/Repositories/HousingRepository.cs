@@ -12,8 +12,8 @@ public class HousingRepository : IHousingRepository
 
     public HousingRepository(ApplicationDbContext db) => _db = db;
 
-    public Task<List<FeaturedHousingDto>> GetFeaturedAsync(int take, CancellationToken ct)
-        => _db.HousingListings
+    public Task<List<FeaturedHousingDto>> GetFeaturedAsync(int take, bool showPhone, CancellationToken ct)
+         => _db.HousingListings
             .AsNoTracking()
             .Where(h => h.IsFeatured
                      && h.Status == ListingStatus.Active
@@ -33,7 +33,7 @@ public class HousingRepository : IHousingRepository
                 GenderType = h.GenderType,
               //  IsFurnished = h.IsFurnished,
                 IsVerified = h.IsVerified,
-                ContactPhone = h.ContactPhone,
+                ContactPhone = showPhone ? h.ContactPhone : null,
                 WalkingMinutesToUniversity = h.WalkingMinutesToUniversity,
                 Amenities = h.HousingAmenities
     .Select(ha => ha.Amenity.Name)

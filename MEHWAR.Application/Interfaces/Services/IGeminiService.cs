@@ -7,6 +7,6 @@ public interface IGeminiService
     Task<HousingCriteriaDto> ExtractCriteriaAsync(
         List<ChatMessageDto> messages,
         List<UniversityOptionDto> universities,
-        CancellationToken cancellationToken = default
-    );
+        List<AmenityOptionDto> amenities,
+        CancellationToken cancellationToken = default);
 }

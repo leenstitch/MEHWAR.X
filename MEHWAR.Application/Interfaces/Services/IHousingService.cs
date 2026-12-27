@@ -7,7 +7,6 @@ namespace MEHWAR.Application.Interfaces.Services
 {
     public interface IHousingService
     {
-        Task<List<FeaturedHousingDto>> GetFeaturedAsync(int take, CancellationToken ct);
-
+        Task<List<FeaturedHousingDto>> GetFeaturedAsync(int take, bool showPhone, CancellationToken ct);
     }
 }

@@ -1,55 +1,34 @@
 ﻿using MEHWAR.Application.DTOs.Assistant;
 using MEHWAR.Application.Interfaces.Repositories;
 using MEHWAR.Core.Entities;
-using MEHWAR.Core.Enums;
 using MEHWAR.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace MEHWAR.Infrastructure.Repositories;
 
-public class AssistantRepository(
-    ApplicationDbContext db
-) : IAssistantRepository
+public class AssistantRepository(ApplicationDbContext db) : IAssistantRepository
 {
-    public Task<List<UniversityOptionDto>> GetUniversitiesAsync(
-        CancellationToken cancellationToken = default)
-    {
-        return db.Universities
-            .AsNoTracking()
+    public Task<List<UniversityOptionDto>> GetUniversitiesAsync(CancellationToken cancellationToken = default)
+        => db.Universities.AsNoTracking()
             .OrderBy(u => u.Name)
-            .Select(u => new UniversityOptionDto(
-                u.UniversityId,
-                u.Name
-            ))
+            .Select(u => new UniversityOptionDto(u.UniversityId, u.Name))
             .ToListAsync(cancellationToken);
-    }
 
-    public Task<List<HousingListing>> GetListingsForComparisonAsync(
-        List<int> roomIds,
-        CancellationToken cancellationToken = default)
+    public Task<List<AmenityOptionDto>> GetAmenitiesAsync(CancellationToken cancellationToken = default)
+        => db.Amenities.AsNoTracking()
+            .Select(a => new AmenityOptionDto(a.AmenityId, a.Name))
+            .ToListAsync(cancellationToken);
+
+    public async Task SaveSearchLogAsync(HousingSearchLog log, CancellationToken cancellationToken = default)
     {
-        return db.HousingListings
-            .AsNoTracking()
-            .AsSplitQuery()
+        var old = await db.HousingSearchLogs
+            .Include(x => x.Results)
+            .FirstOrDefaultAsync(x => x.ConversationId == log.ConversationId, cancellationToken);
 
-            .Include(h => h.Rooms)
+        if (old is not null) db.HousingSearchLogs.Remove(old);
+        if (old is not null) await db.SaveChangesAsync(cancellationToken);
 
-            .Include(h => h.City)
-
-            .Include(h => h.University)
-
-            .Include(h => h.HousingType)
-
-            .Include(h => h.HousingAmenities)
-                .ThenInclude(x => x.Amenity)
-
-            .Include(h => h.Images)
-
-            .Where(h =>
-                h.Status == ListingStatus.Active &&
-                !h.IsHiddenByAdmin &&
-                h.Rooms.Any(r => roomIds.Contains(r.RoomId)))
-
-            .ToListAsync(cancellationToken);
+        db.HousingSearchLogs.Add(log);
+        await db.SaveChangesAsync(cancellationToken);
     }
 }

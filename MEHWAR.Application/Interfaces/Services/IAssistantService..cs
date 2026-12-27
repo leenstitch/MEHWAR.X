@@ -9,8 +9,5 @@ public interface IAssistantService
         CancellationToken cancellationToken = default
     );
 
-    Task<HousingComparisonDto> CompareAsync(
-        HousingComparisonRequest request,
-        CancellationToken cancellationToken = default
-    );
+    
 }

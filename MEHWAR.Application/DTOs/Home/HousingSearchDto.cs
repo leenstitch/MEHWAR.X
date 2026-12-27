@@ -12,5 +12,8 @@ public record HousingSearchDto(
     bool? Internet,
     bool? Water,
     bool? Heating,
-    bool? Bills
-);
+    bool? Bills,
+    int PlacesCount = 1,
+    int? RoomsCount = null,
+    List<int>? AmenityIds = null
+    );

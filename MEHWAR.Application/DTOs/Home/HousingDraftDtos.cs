@@ -27,8 +27,7 @@ public class SaveBasicsRequest
 
     public bool IsFurnished { get; set; }
 
-    [Range(1, 100000)]
-    public decimal MonthlyPrice { get; set; }
+  
 
     public DateTime? AvailableFrom { get; set; }
 
@@ -60,7 +59,7 @@ public class RoomInput
     [NoHtml]
     [StringLength(50)] public string? RoomName { get; set; }
     [Required, Range(1, 20)] public int? Capacity { get; set; }
-    [Range(0, 20)] public int? AvailableSpots { get; set; }
+    [Required, Range(0, 20)] public int? AvailableSpots { get; set; }
     public bool IsReservedAsWhole { get; set; }
 
     [Range(0, 20)] public int? BedsCount { get; set; }

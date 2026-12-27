@@ -1,5 +1,5 @@
 ﻿namespace MEHWAR.Application.DTOs.Assistant;
 
 public record ChatRequest(
-    List<ChatMessageDto> Messages
-);
+    List<ChatMessageDto> Messages,
+    Guid? ConversationId = null);

@@ -261,6 +261,9 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<decimal>("MaxMonthlyPrice")
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<decimal>("MonthlyPrice")
                         .HasColumnType("decimal(10,2)");
 
@@ -364,7 +367,7 @@ namespace MEHWARX.Data.Migrations
                         .HasDefaultValue(false);
 
                     b.Property<decimal>("MonthlyPrice")
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<int?>("NightstandsCount")
                         .HasColumnType("int");
@@ -393,6 +396,100 @@ namespace MEHWARX.Data.Migrations
 
                             t.HasCheckConstraint("CK_HousingRoom_OccupiedCount", "[OccupiedCount] >= 0 AND [OccupiedCount] <= [Capacity]");
                         });
+                });
+
+            modelBuilder.Entity("MEHWAR.Core.Entities.HousingSearchLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AmenityIds")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool?>("Bills")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool?>("Furnished")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Gender")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("Heating")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("Internet")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("MaxPrice")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int?>("MaxWalkingMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlacesCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RoomsCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UniversityId")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("Water")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("WholeRoom")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId")
+                        .IsUnique();
+
+                    b.ToTable("HousingSearchLogs");
+                });
+
+            modelBuilder.Entity("MEHWAR.Core.Entities.HousingSearchLogResult", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("HousingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LogId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MatchPercent")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PricePerPerson")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("Rank")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HousingId");
+
+                    b.HasIndex("LogId");
+
+                    b.ToTable("HousingSearchLogResult");
                 });
 
             modelBuilder.Entity("MEHWAR.Core.Entities.HousingType", b =>
@@ -1123,6 +1220,23 @@ namespace MEHWARX.Data.Migrations
                     b.Navigation("HousingListing");
                 });
 
+            modelBuilder.Entity("MEHWAR.Core.Entities.HousingSearchLogResult", b =>
+                {
+                    b.HasOne("MEHWAR.Core.Entities.HousingListing", "Housing")
+                        .WithMany()
+                        .HasForeignKey("HousingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MEHWAR.Core.Entities.HousingSearchLog", null)
+                        .WithMany("Results")
+                        .HasForeignKey("LogId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Housing");
+                });
+
             modelBuilder.Entity("MEHWAR.Core.Entities.ProviderProfile", b =>
                 {
                     b.HasOne("MEHWAR.Core.Entities.City", "City")
@@ -1326,6 +1440,11 @@ namespace MEHWARX.Data.Migrations
                     b.Navigation("Images");
 
                     b.Navigation("Rooms");
+                });
+
+            modelBuilder.Entity("MEHWAR.Core.Entities.HousingSearchLog", b =>
+                {
+                    b.Navigation("Results");
                 });
 
             modelBuilder.Entity("MEHWAR.Core.Entities.HousingType", b =>

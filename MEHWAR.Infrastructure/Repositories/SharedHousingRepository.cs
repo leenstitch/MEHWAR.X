@@ -71,9 +71,9 @@ namespace MEHWAR.Infrastructure.Repositories
         public async Task<bool> CityExistsAsync(int cityId, CancellationToken ct)
             => await db.Set<City>().FindAsync([cityId], ct) is not null;
 
-        public async Task<bool> UniversityExistsAsync(int universityId, CancellationToken ct)
-            => await db.Set<University>().FindAsync([universityId], ct) is not null;
-
+        public Task<bool> UniversityExistsAsync(int universityId, int? cityId, CancellationToken ct)
+        => db.Set<University>().AnyAsync(u => u.UniversityId == universityId
+            && (cityId == null || u.CityId == cityId), ct);
         public void Add(SharedHousingListing listing) => db.Set<SharedHousingListing>().Add(listing);
         public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
     }

@@ -16,7 +16,7 @@ namespace MEHWAR.Application.Interfaces.Repositories
         Task<SharedHousingListing?> GetDraftAsync(int userId, CancellationToken ct);
         Task<bool> IsStudentAsync(int userId, CancellationToken ct);
         Task<bool> CityExistsAsync(int cityId, CancellationToken ct);
-        Task<bool> UniversityExistsAsync(int universityId, CancellationToken ct);
+        Task<bool> UniversityExistsAsync(int universityId, int? cityId, CancellationToken ct);
         void Add(SharedHousingListing listing);
         Task SaveAsync(CancellationToken ct);
 }

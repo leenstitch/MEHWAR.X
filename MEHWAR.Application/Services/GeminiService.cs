@@ -17,6 +17,7 @@ public class GeminiService(
     public async Task<HousingCriteriaDto> ExtractCriteriaAsync(
         List<ChatMessageDto> messages,
         List<UniversityOptionDto> universities,
+        List<AmenityOptionDto> amenities,
         CancellationToken cancellationToken = default)
     {
         var apiKey = configuration["Gemini:ApiKey"];
@@ -38,34 +39,28 @@ public class GeminiService(
         أرجع JSON فقط، بدون Markdown وبدون أي شرح خارجه.
 
         استخدم الحقول التالية بالضبط:
-
-        {
-          "universityId": null,
-          "gender": null,
-          "maxPrice": null,
-          "wholeRoom": null,
-          "maxWalkingMinutes": null,
-          "furnished": null,
-          "internet": null,
-          "water": null,
-          "heating": null,
-          "bills": null
-        }
+        {"universityId":null,"gender":null,"maxPrice":null,"maxTotalPrice":null,
+        "wholeRoom":null,"placesCount":null,"roomsCount":null,"maxWalkingMinutes":null,
+        "furnished":null,"internet":null,"water":null,"heating":null,"bills":null,
+        "amenityIds":[]}
 
         القواعد:
 
         1. لا تخمن أي معلومة لم يذكرها المستخدم.
         2. المعلومة غير المذكورة تكون null.
-        3. gender يجب أن يكون male أو female فقط.
-        4. wholeRoom = true إذا أراد المستخدم الغرفة كاملة.
-        5. wholeRoom = false إذا أراد مشاركة الغرفة.
-        6. maxPrice هو أقصى مبلغ يدفعه الطالب شخصياً بالشهر.
+        3. gender إما male أو female. "أنا طالب" أو "شب" تعني male، و"أنا طالبة" أو "صبية" تعني female.
         7. إذا ذكر المستخدم اسم جامعة، اختر UniversityId المطابق من القائمة فقط.
         8. إذا لم تجد الجامعة في القائمة، ضع universityId = null.
         9. القيم المنطقية تكون true أو false أو null.
         10. لا تستخرج تفضيلات من رسائل المساعد السابقة.
         11. إذا عدّل المستخدم تفضيلاً سابقاً، اعتمد آخر معلومة صريحة ذكرها.
-
+        12. placesCount = عدد الأشخاص أو الأسرّة المطلوبة. "أنا" أو "بدي مكان" أو "بدي سرير" تعني 1، و"مكانين" تعني 2.
+        
+        13. roomsCount = عدد الغرف. "بنفس الغرفة" = 1، "مش فارقة" = 0.
+        14. amenityIds من القائمة التالية فقط.
+        15. water و internet و heating و bills تعني "مشمول بالأجرة"، واجعلها true فقط إذا قال المستخدم إنها مشمولة أو ضمن السعر. طلب وجود الشيء في السكن يوضع في amenityIds.
+        التجهيزات المتاحة:
+        {{JsonSerializer.Serialize(amenities, JsonOptions)}}
         الجامعات المتاحة:
         {{JsonSerializer.Serialize(universities, JsonOptions)}}
         """;

@@ -29,8 +29,7 @@ public class HousingController : ControllerBase
     [HttpGet("featured")]
     public async Task<ActionResult<List<FeaturedHousingDto>>> GetFeatured(
         [FromQuery] int take = 8, CancellationToken ct = default)
-        => Ok(await _housingService.GetFeaturedAsync(Math.Clamp(take, 1, 24), ct));
-
+=> Ok(await _housingService.GetFeaturedAsync(Math.Clamp(take, 1, 24), CurrentUserId != null, ct));
     // GET api/v1/housing?universityId=1&minPrice=300&maxPrice=1500&page=1&pageSize=12
     // عام، بس لو الفرونت بعت الـ token بيرجع IsOwner صح
     [HttpGet]

@@ -41,8 +41,9 @@ public class HousingDraftRepository : IHousingDraftRepository
     public Task<bool> CityExistsAsync(int cityId, CancellationToken ct)
         => _db.Set<City>().AnyAsync(c => c.CityId == cityId, ct);
 
-    public Task<bool> UniversityExistsAsync(int universityId, CancellationToken ct)
-        => _db.Set<University>().AnyAsync(u => u.UniversityId == universityId, ct);
+    public Task<bool> UniversityExistsAsync(int universityId, int? cityId, CancellationToken ct)
+     => _db.Set<University>().AnyAsync(u => u.UniversityId == universityId
+         && (cityId == null || u.CityId == cityId), ct);
 
     public Task<bool> HousingTypeExistsAsync(int housingTypeId, CancellationToken ct)
         => _db.Set<HousingType>().AnyAsync(t => t.HousingTypeId == housingTypeId, ct);

@@ -455,7 +455,7 @@ public class HousingDraftService : IHousingDraftService
     {
         if (!await _repo.CityExistsAsync(req.CityId, ct))
             throw Invalid("cityId", "المدينة غير موجودة");
-        if (!await _repo.UniversityExistsAsync(req.UniversityId, ct))
+        if (!await _repo.UniversityExistsAsync(req.UniversityId, req.CityId, ct))
             throw Invalid("universityId", "الجامعة غير موجودة");
         if (!await _repo.HousingTypeExistsAsync(req.HousingTypeId, ct))
             throw Invalid("housingTypeId", "نوع السكن غير موجود");

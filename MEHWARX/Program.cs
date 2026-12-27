@@ -135,17 +135,18 @@ var app = builder.Build();
 
 app.UseSecurityHeaders();
 app.UseSafeErrors();
+app.UseSwagger();
+app.UseSwaggerUI();
+//if (app.Environment.IsDevelopment() || config.GetValue<bool>("EnableSwagger"))
+//{
+//    app.UseSwagger();
+//    app.UseSwaggerUI();
+//}
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
-else
-{
-    app.UseHsts();
-}
-
+//if (!app.Environment.IsDevelopment())
+//{
+//    app.UseHsts();
+//}
 app.UseHttpsRedirection();
 
 app.UseCors(SecurityExtensions.CorsPolicy);
