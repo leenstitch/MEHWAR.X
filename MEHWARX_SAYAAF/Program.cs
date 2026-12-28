@@ -1,9 +1,7 @@
-
 using MEHWARX_SAYAAF.Data;
 using MEHWARX_SAYAAF.Interfaces.Repositories;
 using MEHWARX_SAYAAF.Interfaces.Services;
 using MEHWARX_SAYAAF.Models;
-using MEHWARX_SAYAAF.Models.Enums;
 using MEHWARX_SAYAAF.Repositories;
 using MEHWARX_SAYAAF.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -48,17 +46,17 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
-// Dependency Injection
-
 // Repositories
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IAdminHousingListingRepository, AdminHousingListingRepository>();
 
 // Services
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IAdminHousingListingService, AdminHousingListingService>();
 
 // JWT Authentication
 builder.Services
@@ -152,14 +150,9 @@ builder.Services.AddSwaggerGen(options =>
         {
             [new OpenApiSecuritySchemeReference("Bearer", document)] = []
         });
-});   
-       
-builder.Services.AddScoped<IAdminHousingListingRepository, AdminHousingListingRepository>();
-builder.Services.AddScoped<IAdminHousingListingService, AdminHousingListingService>();
+});
 
 var app = builder.Build();
-
-
 
 // Seed Roles
 using (var scope = app.Services.CreateScope())
@@ -173,6 +166,12 @@ using (var scope = app.Services.CreateScope())
 
     Console.WriteLine("Roles Seeded Successfully!");
 }
+
+// Seed database (Development only)
+await DatabaseSeeder.SeedAsync(
+    app.Services,
+    app.Environment
+);
 
 // Swagger
 if (app.Environment.IsDevelopment())
