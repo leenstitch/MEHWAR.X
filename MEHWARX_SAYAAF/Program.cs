@@ -152,10 +152,13 @@ builder.Services.AddSwaggerGen(options =>
         {
             [new OpenApiSecuritySchemeReference("Bearer", document)] = []
         });
-});
-          builder.Services.AddScoped<IAdminHousingListingRepository, AdminHousingListingRepository>();
-          builder.Services.AddScoped<IAdminHousingListingService, AdminHousingListingService>();
+});   
+       
+builder.Services.AddScoped<IAdminHousingListingRepository, AdminHousingListingRepository>();
+builder.Services.AddScoped<IAdminHousingListingService, AdminHousingListingService>();
+
 var app = builder.Build();
+
 
 
 // Seed Roles
