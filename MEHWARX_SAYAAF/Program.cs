@@ -156,59 +156,8 @@ builder.Services.AddSwaggerGen(options =>
           builder.Services.AddScoped<IAdminHousingListingRepository, AdminHousingListingRepository>();
           builder.Services.AddScoped<IAdminHousingListingService, AdminHousingListingService>();
 var app = builder.Build();
-// مؤقت: احذفه بعد الاختبار
-using (var scope = app.Services.CreateScope())
-{
-    var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-    var roles = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
 
-    if (!await roles.RoleExistsAsync("Admin"))
-        await roles.CreateAsync(new ApplicationRole { Name = "Admin" });
 
-    var user = await users.FindByIdAsync("1"); // حساب Admin Test
-    if (user != null)
-    {
-        await users.RemoveFromRolesAsync(user, await users.GetRolesAsync(user));
-        await users.AddToRoleAsync(user, "Admin");
-    }
-}
-// مؤقت: إعلانات للاختبار
-using (var testScope = app.Services.CreateScope())
-{
-    var testDb = testScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-
-    if (!testDb.Set<HousingListing>().Any(x => x.Title!.StartsWith("TEST-")))
-    {
-        var city = testDb.Set<City>().FirstOrDefault() ?? new City { Name = "Test City" };
-        var type = testDb.Set<HousingType>().FirstOrDefault() ?? new HousingType { Name = "Test Type" };
-        var university = testDb.Set<University>().First();
-
-        HousingListing Make(string title, ListingStatus status, bool hidden) => new()
-        {
-            OwnerId = 1,
-            Title = title,
-            Description = "test",
-            GeneralAddress = "test",
-            DetailedAddress = "test",
-            City = city,
-            HousingType = type,
-            University = university,
-            MonthlyPrice = 100,
-            Status = status,
-            IsHiddenByAdmin = hidden
-        };
-
-        testDb.AddRange(
-            Make("TEST-A", ListingStatus.Active, false),
-            Make("TEST-B", ListingStatus.Draft, false),
-            Make("TEST-C", ListingStatus.Deactivated, false),
-            Make("TEST-D", ListingStatus.Active, true));
-        testDb.SaveChanges();
-    }
-
-    foreach (var x in testDb.Set<HousingListing>().Where(x => x.Title!.StartsWith("TEST-")))
-        Console.WriteLine($">>> {x.Title} = id {x.HousingId}");
-}
 // Seed Roles
 using (var scope = app.Services.CreateScope())
 {
@@ -220,23 +169,6 @@ using (var scope = app.Services.CreateScope())
     await RoleSeeder.SeedRolesAsync(roleManager);
 
     Console.WriteLine("Roles Seeded Successfully!");
-}
-// Temporary test data
-using (var seedScope = app.Services.CreateScope())
-{
-    var db = seedScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-
-    if (!db.Set<MEHWARX_SAYAAF.Models.University>().Any())
-        db.Add(new MEHWARX_SAYAAF.Models.University
-        {
-            Name = "An-Najah",
-            City = new MEHWARX_SAYAAF.Models.City { Name = "Nablus" }
-        });
-
-    if (!db.Set<MEHWARX_SAYAAF.Models.HousingType>().Any())
-        db.Add(new MEHWARX_SAYAAF.Models.HousingType { Name = "Apartment" });
-
-    db.SaveChanges();
 }
 
 // Swagger
