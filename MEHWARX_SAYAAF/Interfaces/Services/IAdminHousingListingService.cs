@@ -5,4 +5,5 @@ namespace MEHWARX_SAYAAF.Interfaces.Services;
 public interface IAdminHousingListingService
 {
     Task<AdminActionResult> FeatureAsync(int id);
+    Task<AdminActionResult> UnfeatureAsync(int id);
 }

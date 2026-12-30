@@ -20,4 +20,15 @@ public class AdminHousingListingsController : ControllerBase
         var result = await _service.FeatureAsync(id);
         return StatusCode(result.StatusCode, result);
     }
+
+    [HttpPatch("{id:int}/unfeature")]
+    public async Task<IActionResult> Unfeature(int id)
+    {
+        var result = await _service.UnfeatureAsync(id);
+
+        if (result.StatusCode == 404)
+            return NotFound(new { message = result.Message });
+
+        return StatusCode(result.StatusCode, result);
+    }
 }

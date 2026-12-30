@@ -1,9 +1,7 @@
 using MEHWARX_SAYAAF.DTOs;
 using MEHWARX_SAYAAF.Interfaces.Repositories;
 using MEHWARX_SAYAAF.Interfaces.Services;
-using MEHWARX_SAYAAF.Models;
 using MEHWARX_SAYAAF.Models.Enums;
-
 
 namespace MEHWARX_SAYAAF.Services;
 
@@ -34,5 +32,21 @@ public class AdminHousingListingService : IAdminHousingListingService
         }
 
         return new(200, "Listing featured successfully.", listing.IsFeatured);
+    }
+
+    public async Task<AdminActionResult> UnfeatureAsync(int id)
+    {
+        var listing = await _repository.GetByIdAsync(id);
+
+        if (listing is null)
+            return new(404, "Housing listing not found");
+
+        if (listing.IsFeatured)
+        {
+            listing.IsFeatured = false;
+            await _repository.SaveChangesAsync();
+        }
+
+        return new(200, "Listing unfeatured successfully.", listing.IsFeatured);
     }
 }
