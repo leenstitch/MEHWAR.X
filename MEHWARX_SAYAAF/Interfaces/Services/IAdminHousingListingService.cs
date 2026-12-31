@@ -6,4 +6,5 @@ public interface IAdminHousingListingService
 {
     Task<AdminActionResult> FeatureAsync(int id);
     Task<AdminActionResult> UnfeatureAsync(int id);
+    Task<AdminActionResult> HideAsync(int id);
 }

@@ -49,4 +49,22 @@ public class AdminHousingListingService : IAdminHousingListingService
 
         return new(200, "Listing unfeatured successfully.", listing.IsFeatured);
     }
+    public async Task<AdminActionResult> HideAsync(int id)
+    {
+        var listing = await _repository.GetByIdAsync(id);
+
+        if (listing is null)
+            return new(404, "Housing listing not found");
+
+        if (!listing.IsHiddenByAdmin)
+        {
+            listing.IsHiddenByAdmin = true;
+            await _repository.SaveChangesAsync();
+        }
+
+        return new(200, "Listing hidden successfully.",
+            HousingId: listing.HousingId,
+            IsHiddenByAdmin: listing.IsHiddenByAdmin);
+    }
+
 }

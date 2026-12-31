@@ -31,4 +31,18 @@ public class AdminHousingListingsController : ControllerBase
 
         return StatusCode(result.StatusCode, result);
     }
+    [HttpPatch("{id:int}/hide")]
+    public async Task<IActionResult> Hide(int id)
+    {
+        var result = await _service.HideAsync(id);
+
+        if (result.StatusCode == 404)
+            return NotFound(new { message = result.Message });
+
+        return Ok(new
+        {
+            housingId = result.HousingId,
+            isHiddenByAdmin = result.IsHiddenByAdmin
+        });
+    }
 }
