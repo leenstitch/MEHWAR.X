@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
+import ValidatedForm, { FieldError, useFieldError } from './ValidatedForm.jsx'
 import { getHousingCatalog, getMyHousing, setHousingVisibility } from './api.js'
 import { housingPreview } from './housingPreview.js'
+import SkeletonHandoff, { ListingSkeleton } from './SkeletonHandoff.jsx'
+import { universities, universityName } from './universities.js'
 import { HomeHeader, ListingCard, housingCard } from './HomePage.jsx'
 import { Brand, useTheme } from './SiteIdentity.jsx'
 import housingIcon from './assets/housing.svg'
@@ -52,8 +55,7 @@ function FilterChecks({ title, field, choices, values, onChange }) {
   )
 }
 
-function HousingFilters({ listings, draft, setDraft, onApply, onReset }) {
-  const universities = [...new Set(listings.map((item) => item.universityName).filter(Boolean))]
+function HousingFilters({ draft, setDraft, onApply, onReset }) {
   function change(name, value) {
     setDraft((current) => ({ ...current, [name]: value }))
   }
@@ -67,9 +69,9 @@ function HousingFilters({ listings, draft, setDraft, onApply, onReset }) {
       <form onSubmit={(event) => { event.preventDefault(); onApply(draft) }}>
         <label className="catalog-filter-group">
           <strong>الجامعة</strong>
-          <select className={fieldClass} value={draft.university} onChange={(event) => change('university', event.target.value)}>
+          <select name="university" className={fieldClass} value={draft.university} onChange={(event) => change('university', event.target.value)}>
             <option value="">جميع الجامعات</option>
-            {universities.map((university) => <option key={university}>{university}</option>)}
+            {universities.map(({ name }) => <option key={name}>{name}</option>)}
           </select>
         </label>
         <label className="catalog-filter-group">
@@ -100,7 +102,7 @@ function HousingFilters({ listings, draft, setDraft, onApply, onReset }) {
 
 function matchesFilters(item, filters) {
   const listedType = item.housingTypeName || item.housingType || item.title
-  return (!filters.university || item.universityName === filters.university)
+  return (!filters.university || universityName(item.universityName) === filters.university)
     && (!filters.genders.length || filters.genders.includes(item.genderType))
     && (!filters.maxPrice || item.monthlyPrice <= filters.maxPrice)
     && (!filters.walk || (item.walkingMinutesToUniversity != null && item.walkingMinutesToUniversity <= filters.walk))
@@ -168,32 +170,6 @@ function AppliedFilters({ filters, onRemove, onReset }) {
   )
 }
 
-function LoadingHousing() {
-  return (
-    <div>
-      <p className="catalog-loading-status" role="status">
-        <span className="catalog-loading-spinner" aria-hidden="true" />
-        عم نجيبلك السكنات…
-      </p>
-      <div className="catalog-card-grid" aria-hidden="true">
-        {[1, 2, 3].map((number) => (
-          <div className="catalog-skeleton" key={number}>
-            <div className="skeleton-photo" />
-            <div className="skeleton-body">
-              <div className="skeleton-tags"><span /><span /></div>
-              <div className="skeleton-title" />
-              <div className="skeleton-price" />
-              <div className="skeleton-description" />
-              <div className="skeleton-meta" />
-              <div className="skeleton-actions"><span /><span /></div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 function EmptyHousing({ onReset }) {
   return (
     <div className="catalog-empty">
@@ -204,27 +180,33 @@ function EmptyHousing({ onReset }) {
   )
 }
 
+function OwnerTitle({ title }) {
+  const validation = useFieldError('title')
+  return <>
+    <input className={fieldClass} name="title" aria-label="عنوان إعلانك" defaultValue={title} maxLength={120} required {...validation} />
+    <FieldError name="title" />
+  </>
+}
+
 function OwnerActions({ item, onSave }) {
   const [editing, setEditing] = useState(false)
   return (
     <div className="grid gap-2 border-t border-solid border-[var(--border)] pt-2">
       <strong>{item.hidden ? 'إعلانك · مخفي' : 'إعلانك'}</strong>
       {editing ? (
-        <form className="grid gap-2" onSubmit={(event) => {
+        <ValidatedForm className="grid gap-2" onSubmit={(event) => {
           event.preventDefault()
           const fields = new FormData(event.currentTarget)
           const title = fields.get('title').trim()
-          if (!title) return
-          onSave({ ...item, title, monthlyPrice: Number(fields.get('price')) })
+          onSave({ ...item, title })
           setEditing(false)
         }}>
-          <input className={fieldClass} name="title" aria-label="عنوان إعلانك" defaultValue={item.title} maxLength={120} required />
-          <input className={fieldClass} name="price" type="number" aria-label="سعر إعلانك" min="0" defaultValue={item.monthlyPrice} required />
+          <OwnerTitle title={item.title} />
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="home-button primary cursor-pointer">حفظ التعديل</button>
             <button type="button" className="home-button secondary cursor-pointer" onClick={() => setEditing(false)}>إلغاء</button>
           </div>
-        </form>
+        </ValidatedForm>
       ) : (
         <div className="flex flex-wrap gap-2">
           <button type="button" className="home-button secondary cursor-pointer" onClick={() => setEditing(true)}>تعديل</button>
@@ -233,6 +215,29 @@ function OwnerActions({ item, onSave }) {
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+export function HousingAccessNotice({ user, onLogout, checkingSession }) {
+  const { theme, changeTheme } = useTheme()
+  return (
+    <div className="home-page" data-theme={theme}>
+      <HomeHeader activePage="housing" theme={theme} changeTheme={changeTheme} user={user} onLogout={onLogout} />
+      <main className="home-container py-8">
+        <section className="catalog-empty">
+          {checkingSession || !user ? (
+            <p role="status">{checkingSession ? 'عم نتحقق من حسابك…' : 'عم نحوّلك لتسجيل الدخول…'}</p>
+          ) : (
+            <>
+              <h2>إضافة وتعديل السكن متاحين لأصحاب السكن فقط</h2>
+              <p>سجّل خروج من حسابك الحالي وادخل بحساب صاحب سكن عشان تكمّل.</p>
+              <a className="home-button primary" href="/housing">رجوع للسكنات</a>
+            </>
+          )}
+        </section>
+      </main>
+      <HousingFooter />
     </div>
   )
 }
@@ -255,6 +260,9 @@ export default function HousingPage({ user, onLogout }) {
   const [visibilityError, setVisibilityError] = useState('')
 
   useEffect(() => {
+    setListings([])
+    setLoading(true)
+    setError('')
     if (mine && !user) return
     const controller = new AbortController()
     const loadListings = mine ? getMyHousing : getHousingCatalog
@@ -292,7 +300,7 @@ export default function HousingPage({ user, onLogout }) {
   const allListings = ownerPreview ? [ownerListing, housingPreview, ...listings] : listings
   const visible = allListings.filter((item) => matchesFilters(item, filters))
   if (sort === 'low') visible.sort((a, b) => a.monthlyPrice - b.monthlyPrice)
-  if (sort === 'high') visible.sort((a, b) => b.monthlyPrice - a.monthlyPrice)
+  if (sort === 'high') visible.sort((a, b) => (b.maxMonthlyPrice ?? b.monthlyPrice) - (a.maxMonthlyPrice ?? a.monthlyPrice))
 
   return (
     <div className="home-page" data-theme={theme}>
@@ -301,7 +309,7 @@ export default function HousingPage({ user, onLogout }) {
         {mine ? <header className="home-container py-8"><h1>إعلاناتي</h1>{!user && <a href="/login">سجّل دخولك لعرض إعلاناتك</a>}</header> : <HousingHero count={allListings.length} />}
         {ownerPreview && <p role="status" className="home-container mt-4">معاينة صاحب السكن · التعديلات على الإعلان التجريبي فقط</p>}
         {(!mine || user) && <div id="housing-results" className="home-container catalog-layout">
-          <HousingFilters listings={allListings} draft={draft} setDraft={setDraft} onApply={setFilters} onReset={resetFilters} />
+          <HousingFilters draft={draft} setDraft={setDraft} onApply={setFilters} onReset={resetFilters} />
           <section className="min-w-0" aria-label="نتائج السكنات">
             <div className="catalog-toolbar">
               <span role="status">{loading || loadingPreview ? 'السكنات' : `عرض ${visible.length} سكنات مطابقة`}</span>
@@ -317,28 +325,31 @@ export default function HousingPage({ user, onLogout }) {
               setDraft((current) => ({ ...current, [field]: value }))
             }} />
             {visibilityError && <p className="login-error" role="alert">{visibilityError}</p>}
-            {loading || loadingPreview ? (
-              <LoadingHousing />
-            ) : error ? (
-              <div className={panelClass}>
-                <p role="alert">{error}</p>
-                <button type="button" className="home-button secondary cursor-pointer" onClick={() => { setLoading(true); setError(''); setAttempt(attempt + 1) }}>حاول مرة تانية</button>
-              </div>
-            ) : visible.length ? (
-              <div className="catalog-card-grid">
-                {visible.map((item) => (
-                  <ListingCard key={item.housingId} item={housingCard(item)} isHousing detailsHref={item.isPreview || item.housingId === ownerExample.housingId ? '/housing/details' : `/housing/details?listing=${item.housingId}`}>
-                    {item.housingId === ownerExample.housingId && <OwnerActions item={item} onSave={setOwnerListing} />}
-                    {mine && item.isHiddenByAdmin && <strong>مخفي من الإدارة</strong>}
-                    {mine && !item.isHiddenByAdmin && <button type="button" className="home-button secondary" disabled={changingVisibility !== null} onClick={() => changeVisibility(item)}>
-                      {item.status === 1 ? 'إخفاء الإعلان' : 'إظهار الإعلان'}
-                    </button>}
-                  </ListingCard>
-                ))}
-              </div>
-            ) : (
-              <EmptyHousing onReset={resetFilters} />
-            )}
+            {(loading || loadingPreview) && <p className="catalog-loading-status" role="status">
+              <span className="catalog-loading-spinner" aria-hidden="true" />عم نجيبلك السكنات…
+            </p>}
+            <SkeletonHandoff loading={loading || loadingPreview} skeleton={<ListingSkeleton count={3} grid="catalog-card-grid" />}>
+              {error ? (
+                <div className={panelClass}>
+                  <p role="alert">{error}</p>
+                  <button type="button" className="home-button secondary cursor-pointer" onClick={() => { setLoading(true); setError(''); setAttempt(attempt + 1) }}>حاول مرة تانية</button>
+                </div>
+              ) : visible.length ? (
+                <div className="catalog-card-grid">
+                  {visible.map((item) => (
+                    <ListingCard key={item.housingId} item={housingCard(item)} user={user} isHousing detailsHref={item.isPreview || item.housingId === ownerExample.housingId ? '/housing/details' : `/housing/details?listing=${item.housingId}`}>
+                      {item.housingId === ownerExample.housingId && <OwnerActions item={item} onSave={setOwnerListing} />}
+                      {mine && item.isHiddenByAdmin && <strong>مخفي من الإدارة</strong>}
+                      {mine && !item.isHiddenByAdmin && <button type="button" className="home-button secondary" disabled={changingVisibility !== null} onClick={() => changeVisibility(item)}>
+                        {item.status === 1 ? 'إخفاء الإعلان' : 'إظهار الإعلان'}
+                      </button>}
+                    </ListingCard>
+                  ))}
+                </div>
+              ) : (
+                <EmptyHousing onReset={resetFilters} />
+              )}
+            </SkeletonHandoff>
           </section>
         </div>}
       </main>

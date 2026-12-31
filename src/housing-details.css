@@ -18,7 +18,8 @@
 .details-heading h1 { @apply mb-0 mt-2 max-w-[900px] text-[clamp(25px,3.5vw,46px)] font-extrabold leading-tight; }
 .details-heading-actions { @apply flex flex-wrap items-center gap-2; }
 .details-heading-actions .home-button { @apply gap-1.5; }
-.details-heading-actions button[aria-pressed='true'] { @apply text-[#d04560]; }
+.details-heading-actions button[aria-pressed] .ui-icon { @apply size-6 text-[color:var(--link)]; }
+.details-heading-actions button[aria-pressed='true'] .ui-icon { @apply text-[#e43950]; }
 .detail-chip, .detail-tags li { @apply rounded-full bg-[var(--panel)] px-3 py-1 text-xs font-bold; }
 .detail-chip-amber { @apply bg-[#f4a236] text-[#0b2545]; }
 .detail-chip-blue { @apply bg-[#176ac0] text-white; }
@@ -65,6 +66,8 @@
 .detail-two-cols { @apply grid gap-3 sm:grid-cols-2; }
 .detail-two-cols:empty { @apply hidden; }
 .detail-room p { @apply mb-1 mt-3 text-xs font-bold text-[color:var(--muted)]; }
+.detail-room .detail-room-price { @apply flex flex-wrap items-center justify-between gap-2; }
+.detail-room-price strong { @apply text-sm text-[color:var(--link)]; }
 .detail-room[data-full='true'] { @apply bg-[var(--panel)]; }
 .detail-equipment h2, .detail-rules h2, .detail-tip-panel h2 { @apply flex items-center gap-2; }
 .detail-equipment h2 .ui-icon { @apply size-5 text-[#1b76d1]; }

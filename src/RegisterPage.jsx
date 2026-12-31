@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { getOptions, register } from './api.js'
+import { getUniversities } from './universities.js'
+import { focusFirstError } from './ValidatedForm.jsx'
 import { UiIcon } from './SiteIdentity.jsx'
 import eyeIcon from './assets/ui-eye.svg'
 import eyeOffIcon from './assets/ui-eye-off.svg'
+import studentIcon from './assets/icon-student.svg'
+import ownerIcon from './assets/icon-property-owner.svg'
+import providerIcon from './assets/service-provider.svg'
 
 function RegisterPasswordInput({ label, ...props }) {
   const [visible, setVisible] = useState(false)
@@ -17,19 +22,33 @@ function RegisterPasswordInput({ label, ...props }) {
 }
 
 const roles = [
-  { value: 'student', title: 'طالب', description: 'بدوّر على سكن أو شريك' },
-  { value: 'owner', title: 'صاحب سكن', description: 'بعرض شقة أو غرفة' },
-  { value: 'provider', title: 'صاحب محل / خدمة', description: 'مكتبة، مقهى، صيدلية' },
+  { value: 'student', icon: studentIcon, title: 'طالب', description: 'بدوّر على سكن أو شريك' },
+  { value: 'owner', icon: ownerIcon, title: 'صاحب سكن', description: 'بعرض شقة أو غرفة' },
+  { value: 'provider', icon: providerIcon, title: 'صاحب محل / خدمة', description: 'مكتبة، مقهى، صيدلية' },
 ]
 
-function SelectField({ name, label, options }) {
+function Field({ name, label, error, options, type = 'text', ...props }) {
+  const input = {
+    id: name, name, required: true, 'aria-invalid': Boolean(error),
+    'aria-describedby': error ? name + '-error' : undefined,
+  }
   return (
-    <div className="form-field">
+    <div className={'form-field field-' + name}>
       <label htmlFor={name}>{label}</label>
-      <select id={name} name={name} defaultValue="" required>
-        <option value="" disabled>اختار {label}</option>
-        {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-      </select>
+      {options ? (
+        <select {...input} defaultValue="">
+          <option value="" disabled>اختار {label}</option>
+          {options.map(({ id, name }) => <option key={name} value={id} disabled={id == null}>{name}</option>)}
+        </select>
+      ) : type === 'password' ? (
+        <RegisterPasswordInput {...input} {...props} label={label} />
+      ) : type === 'tel' ? (
+        <div className="phone-field" dir="ltr">
+          <span>+970</span>
+          <input {...input} {...props} type="tel" autoComplete="tel-national" placeholder="59XXXXXXX" />
+        </div>
+      ) : <input {...input} {...props} />}
+      {error && <small id={name + '-error'} className="field-error" role="alert">{error}</small>}
     </div>
   )
 }
@@ -38,15 +57,10 @@ function RoleOptions({ role, onRoleChange }) {
   return (
     <fieldset className="role-options">
       <legend className="sr-only">الدور</legend>
-      {roles.map(({ value, title, description }) => (
-        <label className="role-option" key={value}>
-          <input
-            type="radio"
-            name="role"
-            value={value}
-            checked={role === value}
-            onChange={() => onRoleChange(value)}
-          />
+      {roles.map(({ value, title, description, icon }) => (
+        <label className="role-option" key={value} data-selected={role === value}>
+          <input type="radio" name="role" value={value} checked={role === value} onChange={() => onRoleChange(value)} />
+          <span className="role-icon"><img src={icon} alt="" /></span>
           <strong>{title}</strong>
           <small>{description}</small>
         </label>
@@ -58,36 +72,86 @@ function RoleOptions({ role, onRoleChange }) {
 function RoleFields({ isStudent, isProvider, errors, options }) {
   return (
     <div className="register-fields">
-      <div className="form-field">
-        <label htmlFor="register-name">{isProvider ? 'اسم المحل' : 'الاسم الكامل'}</label>
-        <input id="register-name" name="name" autoComplete={isProvider ? 'organization' : 'name'} required aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'register-name-error' : undefined} />
-        {errors.name && <small id="register-name-error" className="field-error" role="alert">{errors.name}</small>}
-      </div>
-
-      {isProvider && <SelectField name="service" label="نوع الخدمة" options={options.services} />}
-
+      <Field name="name" label={isProvider ? 'اسم المحل' : 'الاسم الكامل'} error={errors.name}
+        autoComplete={isProvider ? 'organization' : 'name'} maxLength={150}
+        placeholder={isProvider ? 'مثلاً، مكتبة الجامعة' : 'مثلاً، محمد أحمد'} />
       {isStudent ? (
         <>
-          <SelectField name="university" label="الجامعة" options={options.universities} />
-          <div className="form-field">
-            <label htmlFor="contact">الإيميل الجامعي أو الجوال</label>
-            <input id="contact" name="contact" dir="ltr" autoComplete="username" required aria-invalid={Boolean(errors.contact)} aria-describedby={errors.contact ? 'contact-error' : undefined} />
-            {errors.contact && <small id="contact-error" className="field-error" role="alert">{errors.contact}</small>}
-          </div>
+          <Field name="university" label="الجامعة" options={options.universities} error={errors.university} />
+          <Field name="contact" label="الإيميل الجامعي أو رقم الجوال" error={errors.contact}
+            dir="ltr" autoComplete="username" maxLength={256} placeholder="name@najah.edu أو 059XXXXXXX" />
         </>
       ) : (
         <>
-          <div className="form-field">
-            <label htmlFor="whatsapp">رقم واتساب</label>
-            <div className="phone-field" dir="ltr">
-              <span>+970</span>
-              <input id="whatsapp" name="whatsapp" type="tel" autoComplete="tel-national" placeholder="59XXXXXXX" required aria-invalid={Boolean(errors.whatsapp)} aria-describedby={errors.whatsapp ? 'whatsapp-error' : undefined} />
-            </div>
-            {errors.whatsapp && <small id="whatsapp-error" className="field-error" role="alert">{errors.whatsapp}</small>}
-          </div>
-          <SelectField name="city" label="المدينة" options={options.cities} />
+          {isProvider && <Field name="service" label="نوع الخدمة" options={options.services} error={errors.service} />}
+          <Field name="whatsapp" type="tel" label="رقم واتساب" error={errors.whatsapp} maxLength={10} />
+          <Field name="city" label="المدينة" options={options.cities} error={errors.city} />
         </>
       )}
+    </div>
+  )
+}
+
+function registrationErrors(fields, isStudent, isProvider) {
+  const errors = {}
+  const name = fields.get('name').trim()
+  if (!name) errors.name = 'هاد الحقل مطلوب'
+  else if (name.length < 2) errors.name = 'اكتب حرفين على الأقل'
+  if (isStudent) {
+    if (!fields.get('university')) errors.university = 'اختار الجامعة'
+    const contact = fields.get('contact').trim()
+    if (!contact) errors.contact = 'هاد الحقل مطلوب'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$|^0?5[0-9]{8}$/.test(contact)) {
+      errors.contact = 'تأكد من الإيميل الجامعي أو رقم الجوال'
+    }
+  } else {
+    if (isProvider && !fields.get('service')) errors.service = 'اختار نوع الخدمة'
+    const phone = fields.get('whatsapp').trim()
+    if (!/^0?5[0-9]{8}$/.test(phone)) errors.whatsapp = phone ? 'رقم الجوال مش صحيح' : 'هاد الحقل مطلوب'
+    if (!fields.get('city')) errors.city = 'اختار المدينة'
+  }
+  if (fields.get('password').length < 10) errors.password = 'كلمة المرور لازم تكون 10 أحرف أو أكثر'
+  if (!fields.get('confirmPassword')) errors.confirmPassword = 'أكد كلمة المرور'
+  else if (fields.get('password') !== fields.get('confirmPassword')) errors.confirmPassword = 'كلمات المرور مش متطابقة'
+  if (!fields.has('terms')) errors.terms = 'لازم توافق على الشروط وسياسة الخصوصية عشان تكمّل التسجيل.'
+  return errors
+}
+
+function serverErrors(error, isStudent) {
+  const phone = isStudent ? 'contact' : 'whatsapp'
+  const names = {
+    fullname: 'name', businessname: 'name', universityid: 'university', cityid: 'city',
+    servicecategoryid: 'service', universityemail: 'contact', phonenumber: phone,
+    password: 'password', confirmpassword: 'confirmPassword',
+  }
+  const errors = {}
+  for (const [key, messages] of Object.entries(error.validation ?? {})) {
+    const field = names[key.split('.').pop().toLowerCase()]
+    if (field) errors[field] = Array.isArray(messages) ? messages[0] : messages
+  }
+  if (Object.keys(errors).length || ![400, 409].includes(error.status)) return errors
+  if (/الإيميل|البريد/.test(error.message)) errors.contact = error.message
+  else if (/الهاتف|الجوال/.test(error.message)) errors[phone] = error.message
+  else if (/الجامعة/.test(error.message)) errors.university = error.message
+  else if (/المدينة/.test(error.message)) errors.city = error.message
+  else if (/نوع المحل/.test(error.message)) errors.service = error.message
+  else if (/كلمة المرور|password/i.test(error.message)) errors.password = error.message
+  return errors
+}
+
+export function RegisterSuccess({ role }) {
+  const heading = useRef(null)
+
+  useEffect(() => {
+    heading.current?.focus()
+  }, [])
+
+  return (
+    <div className="register-success" role="status">
+      <span className="success-orb" aria-hidden="true" />
+      <h1 id="register-title" ref={heading} tabIndex={-1}>تمام، صار عندك حساب</h1>
+      <p>حسابك جاهز الآن — بتقدر تتصفّح السكنات الموثّقة، شريك السكن المناسب، والخدمات القريبة من جامعتك.</p>
+      <a className="submit-button" href={role === 'owner' ? '/housing/new' : '/'}>كمّل</a>
     </div>
   )
 }
@@ -98,8 +162,7 @@ export default function RegisterPage({ onAuthenticated }) {
   const [status, setStatus] = useState('idle')
   const [errors, setErrors] = useState({})
   const [requestError, setRequestError] = useState('')
-  const [formError, setFormError] = useState('')
-  const resultHeading = useRef(null)
+  const form = useRef(null)
   const [options, setOptions] = useState(null)
   const [optionsError, setOptionsError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -108,16 +171,12 @@ export default function RegisterPage({ onAuthenticated }) {
   const isProvider = role === 'provider'
 
   useEffect(() => {
-    if (status === 'success') resultHeading.current?.focus()
-  }, [status])
-
-  useEffect(() => {
     if (!role) return
 
     const controller = new AbortController()
     const { signal } = controller
     const cities = isStudent ? Promise.resolve([]) : getOptions('cities', 'cityId', signal)
-    const universities = isStudent ? getOptions('universities', 'universityId', signal) : Promise.resolve([])
+    const universities = isStudent ? getUniversities(signal) : Promise.resolve([])
     const services = isProvider ? getOptions('service-categories', 'serviceCategoryId', signal) : Promise.resolve([])
 
     Promise.all([cities, universities, services])
@@ -132,7 +191,7 @@ export default function RegisterPage({ onAuthenticated }) {
   }, [role, isStudent, isProvider, attempt])
 
   let strength = 'ضعيفة'
-  if (password.length >= 8) strength = 'وسط'
+  if (password.length >= 10) strength = 'وسط'
   if (password.length >= 12 && /[0-9]/.test(password) && /[^a-zA-Z0-9]/.test(password)) strength = 'قوية'
 
   function changeRole(value) {
@@ -141,24 +200,22 @@ export default function RegisterPage({ onAuthenticated }) {
     setOptions(null)
     setOptionsError('')
     setRequestError('')
-    setFormError('')
+    setPassword('')
   }
 
   function clearError(event) {
-    if (formError) setFormError('')
-    if (requestError) setRequestError('')
+    setRequestError('')
     const field = event.target.name
-    if (errors[field]) setErrors({ ...errors, [field]: '' })
-    if (field === 'password' && errors.confirmPassword) {
-      setErrors((current) => ({ ...current, confirmPassword: '' }))
+    if (errors[field] || (field === 'password' && errors.confirmPassword)) {
+      setErrors(current => ({
+        ...current, [field]: '', ...(field === 'password' && { confirmPassword: '' }),
+      }))
     }
   }
 
-  function showInvalidField(event) {
-    const { name, validity } = event.target
-    if (name === 'terms') setFormError('لازم توافق على الشروط وسياسة الخصوصية عشان تكمّل التسجيل.')
-    else if (name === 'password' && validity.tooShort) setFormError('كلمة المرور لازم تكون 8 أحرف أو أكثر.')
-    else setFormError('راجع الحقول المطلوبة فوق وبعدين جرّب مرة ثانية.')
+  function showErrors(nextErrors) {
+    setErrors(nextErrors)
+    if (Object.keys(nextErrors).length) focusFirstError(form.current)
   }
 
   async function handleSubmit(event) {
@@ -166,19 +223,8 @@ export default function RegisterPage({ onAuthenticated }) {
     if (!role || !options || isLoading) return
 
     const fields = new FormData(event.currentTarget)
-    const nextErrors = {}
-    if (!fields.get('name').trim()) nextErrors.name = 'هاد الحقل مطلوب'
-    if (isStudent) {
-      const contact = fields.get('contact').trim()
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$|^0?5[0-9]{8}$/.test(contact)) {
-        nextErrors.contact = 'تأكد من الإيميل الجامعي أو رقم الجوال'
-      }
-    } else if (!/^0?5[0-9]{8}$/.test(fields.get('whatsapp').trim())) {
-      nextErrors.whatsapp = 'رقم الجوال مش صحيح'
-    }
-    if (password !== fields.get('confirmPassword')) nextErrors.confirmPassword = 'كلمات المرور مش متطابقة'
-    setErrors(nextErrors)
-    setFormError(Object.values(nextErrors)[0] ?? '')
+    const nextErrors = registrationErrors(fields, isStudent, isProvider)
+    showErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
     const name = fields.get('name').trim()
@@ -208,25 +254,22 @@ export default function RegisterPage({ onAuthenticated }) {
       setStatus('success')
       onAuthenticated(user)
     } catch (error) {
-      setRequestError(error.message)
       setStatus('idle')
+      const nextErrors = serverErrors(error, isStudent)
+      if (Object.keys(nextErrors).length) showErrors(nextErrors)
+      else setRequestError(error.message)
     }
   }
 
   return (
     <>
       {status === 'success' ? (
-        <div className="register-success" role="status">
-          <h1 id="register-title" ref={resultHeading} tabIndex={-1}>تمام، صار عندك حساب 🎉</h1>
-          <a className="submit-button" href={role === 'owner' ? '/housing/new' : '/'}>
-            {role === 'owner' ? 'كمّل لإضافة سكنك' : 'روح للرئيسية'}
-          </a>
-        </div>
+        <RegisterSuccess role={role} />
       ) : (
         <>
           <h1 id="register-title">اختار دورك بمحوَر</h1>
           <p className="login-description">حدّد صفتك وبنخصصلك السكنات والخدمات المناسبة.</p>
-          <form onSubmit={handleSubmit} onChange={clearError} onInvalidCapture={showInvalidField}>
+          <form className="register-form" ref={form} noValidate onSubmit={handleSubmit} onChange={clearError}>
             <fieldset disabled={isLoading} aria-busy={isLoading}>
               <RoleOptions role={role} onRoleChange={changeRole} />
 
@@ -244,23 +287,26 @@ export default function RegisterPage({ onAuthenticated }) {
                 <>
                   <RoleFields key={role} isStudent={isStudent} isProvider={isProvider} errors={errors} options={options} />
 
-                  <div className="form-field">
-                    <label htmlFor="register-password">كلمة المرور</label>
-                    <RegisterPasswordInput id="register-password" name="password" label="كلمة المرور" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} aria-describedby="password-strength" />
-                    <small id="password-strength">{password ? `قوة كلمة المرور: ${strength}` : '8 أحرف على الأقل'}</small>
+                  <div className="register-fields password-fields" key={role}>
+                    <Field name="password" type="password" label="كلمة المرور" error={errors.password}
+                      maxLength={128} value={password} onChange={event => setPassword(event.target.value)} />
+                    <Field name="confirmPassword" type="password" label="تأكيد كلمة المرور"
+                      maxLength={128} error={errors.confirmPassword} />
                   </div>
-                  <div className="form-field">
-                    <label htmlFor="confirmPassword">تأكيد كلمة المرور</label>
-                    <RegisterPasswordInput id="confirmPassword" name="confirmPassword" label="تأكيد كلمة المرور" aria-invalid={Boolean(errors.confirmPassword)} aria-describedby={errors.confirmPassword ? 'confirm-error' : undefined} />
-                    {errors.confirmPassword && <small id="confirm-error" className="field-error" role="alert">{errors.confirmPassword}</small>}
+                  <div className="password-strength" data-strength={password ? strength : ''}>
+                    <span /><span /><span />
+                    <small>ضعيفة · وسط · قوية</small>
+                    <small>10 أحرف على الأقل</small>
                   </div>
 
                   <label className="remember-me">
-                    <input type="checkbox" name="terms" required />
+                    <input type="checkbox" name="terms" required aria-invalid={Boolean(errors.terms)}
+                      aria-describedby={errors.terms ? 'terms-error' : undefined} />
                     <span>بوافق على <a href="/terms" target="_blank" rel="noreferrer">الشروط</a> و<a href="/privacy" target="_blank" rel="noreferrer">سياسة الخصوصية</a></span>
                   </label>
 
-                  {(formError || requestError) && <p className="login-error" role="alert">{requestError || formError}</p>}
+                  {errors.terms && <small className="field-error" id="terms-error" role="alert">{errors.terms}</small>}
+                  {requestError && <p className="login-error" role="alert">{requestError}</p>}
                   <button className="submit-button" type="submit">
                     {isLoading ? <><span className="spinner" aria-hidden="true" /> عم بنجهّز حسابك…</> : 'أنشئ حسابك وانطلق'}
                   </button>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import ValidatedForm, { FieldError, useFieldError } from './ValidatedForm.jsx'
 import { HomeHeader } from './HomePage.jsx'
 import { HousingFooter } from './HousingPage.jsx'
 import { UiIcon, useTheme } from './SiteIdentity.jsx'
@@ -16,8 +17,10 @@ import ownerIcon from './assets/icon-property-owner.svg'
 import bulbIcon from './assets/ui-lightbulb.svg'
 import heroPhoto from './assets/home/room-hero.jpg'
 import { housingPreview } from './housingPreview.js'
-import { deleteHousingImage, generalHousingEquipment, getHousingDraft, getHousingUniversity, housingTypes, housingUniversities, kitchenHousingEquipment, orderHousingImages, publishHousing, restoreHousingDraft, saveHousingStage, sortHousingImages, uploadHousingImages } from './housingPublish.js'
-import { authenticatedRequest, getHousingDetails, getOptions, safeId } from './api.js'
+import { deleteHousingImage, generalHousingEquipment, getHousingDraft, housingRooms, housingTypes, kitchenHousingEquipment, orderHousingImages, publishHousing, restoreHousingDraft, saveHousingStage, sortHousingImages, uploadHousingImages } from './housingPublish.js'
+import { roomPriceRange } from './housingPrice.js'
+import { getUniversities, universityName } from './universities.js'
+import { getHousingDetails, getOptions } from './api.js'
 import './add-housing.css'
 
 const stages = ['الأساسيات', 'العمارة', 'الغرف', 'التجهيزات والشروط', 'الصور والتواصل']
@@ -56,7 +59,7 @@ function normalizePhone(value = '') {
     .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
     .replace(/^\s*(?:\+|00)97[02]/, '').replace(/\D/g, '').replace(/^0+/, '').slice(0, 9)
 }
-const newRoom = { capacity: 1, available: 1, full: false, furniture: {}, features: [] }
+const newRoom = { monthlyPrice: '', capacity: 1, available: 1, full: false, furniture: {}, features: [] }
 const emptyDraft = { fields: { walkingMinutes: 7 }, photos: [], rooms: [newRoom], step: 0 }
 const progress = [15, 35, 55, 75, 90]
 
@@ -96,7 +99,8 @@ function FormSection({ step, photoCount, children }) {
 }
 
 function Field({ label, name, value, onChange, multiline, hint, currency, ...props }) {
-  const attributes = { name, value: value ?? '', onChange, ...props, 'aria-describedby': hint ? `${name}-hint` : undefined }
+  const validation = useFieldError(name, hint ? name + '-hint' : undefined)
+  const attributes = { name, value: value ?? '', onChange, ...props, ...validation }
 
   return (
     <label className="add-housing-field">
@@ -104,22 +108,24 @@ function Field({ label, name, value, onChange, multiline, hint, currency, ...pro
       {multiline ? <textarea rows={4} {...attributes} /> : currency ? (
         <span className="wizard-currency"><span aria-hidden="true">₪</span><input {...attributes} /></span>
       ) : <input {...attributes} />}
+      <FieldError name={name} />
       {hint && <small id={`${name}-hint`}>{hint}</small>}
     </label>
   )
 }
 
 function Choices({ title, options, selected, onChange, multiple = false, tiles = false, required = false, variant, hint }) {
+  const validation = useFieldError(title)
   return (
     <fieldset className="wizard-choices">
       <legend>{title}{required && <span className="add-required"> *</span>}</legend>
-      <div className={tiles ? 'wizard-choice-tiles' : 'wizard-choice-row'} data-variant={variant}>
+      <div className={(tiles ? 'wizard-choice-tiles' : 'wizard-choice-row') + (multiple ? '' : ' pill-glide')} data-variant={variant}>
         {options.map((option) => {
           const value = typeof option === 'string' ? option : option.title
           const checked = multiple ? selected.includes(value) : selected === value
           return (
             <label key={value} data-selected={checked}>
-              <input className="sr-only" type={multiple ? 'checkbox' : 'radio'} name={title} required={required} checked={checked} onChange={() => onChange(value)} />
+              <input className="sr-only" type={multiple ? 'checkbox' : 'radio'} name={title} required={required} checked={checked} onChange={() => onChange(value)} {...validation} />
               {option.icon && <img className="wizard-choice-icon" src={option.icon} alt="" />}
               {checked && (variant === 'tiles' || variant === 'gender' || variant === 'building') && <span className="wizard-choice-check"><UiIcon icon={checkIcon} /></span>}
               <strong>{value}</strong>
@@ -128,6 +134,7 @@ function Choices({ title, options, selected, onChange, multiple = false, tiles =
           )
         })}
       </div>
+      <FieldError name={title} />
       {hint && <small className="wizard-choice-hint">{hint}</small>}
     </fieldset>
   )
@@ -138,15 +145,17 @@ function HousingIcon({ name, theme = 'light' }) {
   return <img className="wizard-housing-icon" src={icon} alt="" />
 }
 
-function Counter({ title, value, onChange, min = 0, max = 99, hint, required, icon }) {
+function Counter({ title, value, onChange, min = 0, max = 99, hint, required, icon, name }) {
+  const validation = useFieldError(name)
   return (
     <div className="wizard-counter">
       <strong>{icon && <HousingIcon name={icon} />}{title}{required && <span className="add-required"> *</span>}</strong>
-      <div>
+      <div {...validation}>
         <button type="button" aria-label={`تقليل ${title}`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
         <output>{value}</output>
         <button type="button" aria-label={`زيادة ${title}`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
       </div>
+      <FieldError name={name} />
       {hint && <small>{hint}</small>}
     </div>
   )
@@ -156,7 +165,19 @@ function Tip({ children }) {
   return <aside className="wizard-tip"><span className="wizard-tip-icon"><UiIcon icon={bulbIcon} /></span><div><strong>نصيحة</strong><small>{children}</small></div></aside>
 }
 
-function Basics({ field, fields, update, toggle, priceError }) {
+function Basics({ field, fields, update, toggle }) {
+  const universityValidation = useFieldError('university')
+  const [universities, setUniversities] = useState([])
+  const [universityError, setUniversityError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    setUniversityError('')
+    getUniversities(controller.signal).then(setUniversities).catch(error => {
+      if (!controller.signal.aborted) setUniversityError(error.message)
+    })
+    return () => controller.abort()
+  }, [attempt])
   const minutes = fields.walkingMinutes ?? 7
   return <>
     {field('title', 'عنوان الإعلان', { required: true, maxLength: 120, placeholder: housingPreview.title, hint: 'اكتب عنوانًا واضحًا يذكر نوع السكن وقربه من الحرم.' })}
@@ -167,10 +188,12 @@ function Basics({ field, fields, update, toggle, priceError }) {
     </div>
     <label className="add-housing-field">
       <span>أقرب جامعة <span className="add-required" aria-hidden="true">*</span></span>
-      <select name="university" value={getHousingUniversity(fields.university)?.label ?? ''} onChange={(event) => update('university', event.target.value)} required>
-        <option value="" disabled>اختار الجامعة</option>
-        {housingUniversities.map(({ label }) => <option key={label} value={label}>{label}</option>)}
+      <select name="university" value={universityName(fields.university) ?? ''} onChange={(event) => update('university', event.target.value)} required {...universityValidation}>
+        <option value="" disabled>{universities.length || universityError ? 'اختار الجامعة' : 'عم نحمّل الجامعات…'}</option>
+        {universities.map(({ name, id }) => <option key={name} value={name} disabled={id == null}>{name}</option>)}
       </select>
+      <FieldError name="university" />
+      {universityError && <small role="alert">{universityError} <button type="button" onClick={() => setAttempt(attempt + 1)}>حاول مرة ثانية</button></small>}
       <small>تُستخدم لترتيب السكنات حسب القرب من الحرم.</small>
     </label>
     <div className="wizard-walk-field">
@@ -200,7 +223,6 @@ function Basics({ field, fields, update, toggle, priceError }) {
     <div className="add-housing-fields">
       <Choices title="الساكنين" options={['طلاب', 'طالبات']} selected={fields.gender} onChange={(value) => update('gender', value)} variant="gender" hint="يظهر كوسم واضح في بطاقة السكن." required />
       <Choices title="حالة الفرش" options={['مفروش', 'غير مفروش']} selected={fields.furnished} onChange={(value) => update('furnished', value)} variant="segment" hint="هل السكن مجهّز بالأثاث الأساسي؟" required />
-      {field('monthlyPrice', 'الإيجار الشهري', { required: true, type: 'number', min: 1, max: 100000, step: '0.01', currency: true, placeholder: '950', 'aria-invalid': Boolean(priceError), hint: priceError ? <span className="wizard-field-error" role="alert">{priceError}</span> : 'بالشيكل بالشهر.' })}
       {field('availableDate', 'متاح من تاريخ', { required: true, type: 'date', dir: 'ltr', hint: 'أول تاريخ يمكن للطالب الانتقال فيه.' })}
     </div>
     <Choices title="الأسعار تشمل" options={shares} selected={fields.amenities ?? []} onChange={(value) => toggle('amenities', value)} multiple variant="amenities" hint="اختار كل ما هو مشمول ضمن قيمة الإيجار الشهري." />
@@ -239,7 +261,7 @@ function Building({ field, fields, rooms, update, toggle }) {
       <div className="add-housing-fields wizard-building-fields">
         {field('yearBuilt', 'سنة البناء', { type: 'number', min: 1800, max: new Date().getFullYear(), placeholder: '2012', hint: 'السنة التقريبية للإنشاء.' })}
         {field('area', 'المساحة المؤجرة (م²)', { required: true, type: 'number', min: 1, placeholder: '200', hint: 'المساحة الكلية بالمتر المربع.' })}
-        {counters.map(([name, label, hint, required]) => <Counter key={name} title={label} value={fields[name] ?? 0} hint={hint} required={required} onChange={(value) => update(name, value)} />)}
+        {counters.map(([name, label, hint, required]) => <Counter key={name} name={name} title={label} value={fields[name] ?? 0} hint={hint} required={required} onChange={(value) => update(name, value)} />)}
         <div className="wizard-counter">
           <strong>عدد الغرف</strong>
           <output className="wizard-locked-count">{rooms.length}<UiIcon icon={lockIcon} /></output>
@@ -265,14 +287,18 @@ function Rooms({ rooms, setRooms }) {
     <div className="wizard-rooms-grid">
       {rooms.map((room, index) => (
         <article className="wizard-room" key={index}>
-          <h3>غرفة {index + 1}</h3>
+          <h3>{room.name || `غرفة ${index + 1}`}</h3>
           <div className="wizard-room-buttons">
-            <button className="home-button secondary" type="button" disabled={rooms.length >= 20} onClick={() => setRooms([...rooms.slice(0, index + 1), { ...room }, ...rooms.slice(index + 1)])}>نسخ الغرفة</button>
+            <button className="home-button secondary" type="button" disabled={rooms.length >= 20} onClick={() => setRooms([...rooms.slice(0, index + 1), { ...room, name: undefined }, ...rooms.slice(index + 1)])}>نسخ الغرفة</button>
             <button className="home-button secondary" type="button" disabled={rooms.length === 1} onClick={() => setRooms(rooms.filter((_, i) => i !== index))}>احذف الغرفة</button>
           </div>
+          <Field name={`room-price-${index}`} label="سعر الطالب الواحد بالشهر" type="number" required currency
+            min={1} max={100000} step="0.01" value={room.monthlyPrice}
+            hint="من 1 إلى 100,000 شيكل."
+            onChange={event => change(index, item => ({ ...item, monthlyPrice: event.target.value }))} />
           <div className="wizard-room-counts">
             <Counter title="السعة" value={room.capacity} min={1} max={20} onChange={(capacity) => change(index, (item) => ({ ...item, capacity, available: Math.min(item.available, capacity) }))} />
-            <Counter title="الأماكن المتاحة" value={room.full ? 0 : room.available} max={room.capacity} onChange={(available) => change(index, (item) => ({ ...item, available, full: false }))} />
+            <Counter title="الأماكن المتاحة" required value={room.full ? 0 : room.available} max={room.capacity} onChange={(available) => change(index, (item) => ({ ...item, available, full: false }))} />
           </div>
           <div className="wizard-room-availability">
             <span aria-hidden="true" className="wizard-room-dots">
@@ -345,7 +371,8 @@ function EquipmentAndRules({ fields, update, toggle, theme }) {
   </>
 }
 
-function Photos({ photos, urls, missingPhoto, onUpload, onDelete, onCover, onBusyChange, keepLastPhoto = false }) {
+function Photos({ photos, urls, onUpload, onDelete, onCover, onBusyChange, keepLastPhoto = false }) {
+  const missingPhoto = useFieldError('photos')['aria-invalid']
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -415,7 +442,7 @@ function Photos({ photos, urls, missingPhoto, onUpload, onDelete, onCover, onBus
   </>
 }
 
-function PublishSuccess({ housingId, fields, theme, changeTheme, user, onLogout }) {
+function PublishSuccess({ housingId, fields, rooms, theme, changeTheme, user, onLogout }) {
   const heading = useRef(null)
   useEffect(() => {
     heading.current?.focus()
@@ -432,7 +459,7 @@ function PublishSuccess({ housingId, fields, theme, changeTheme, user, onLogout 
           <p>سكنك صار ظاهر للطلاب الباحثين عن سكن، وبقدروا يتواصلوا معك مباشرةً عبر واتساب.</p>
           <div className="publish-success-listing">
             <strong>{fields.title}</strong>
-            <small>{[fields.city, fields.address, fields.monthlyPrice && `${fields.monthlyPrice} ₪ / شهرياً`].filter(Boolean).join(' · ')}</small>
+            <small>{[fields.city, fields.address].filter(Boolean).join(' · ')} · <bdi>{roomPriceRange(rooms)}</bdi> / شهرياً</small>
           </div>
           <div className="publish-success-actions">
             <a className="home-button primary" href={`/housing/details?listing=${housingId}`}>شوف الإعلان</a>
@@ -445,14 +472,17 @@ function PublishSuccess({ housingId, fields, theme, changeTheme, user, onLogout 
   )
 }
 
-function LivePreview({ fields, photos, step }) {
+function LivePreview({ fields, rooms, photos, step }) {
+  const price = roomPriceRange(rooms)
   return (
     <aside className="wizard-preview" aria-label="معاينة مباشرة للإعلان">
       <div className="wizard-preview-heading"><strong>معاينة مباشرة للإعلان</strong><small>مسودة حيّة</small></div>
       <article className="wizard-preview-card">
         <div className="wizard-preview-media"><img src={photos[0] || housingPreview.coverImageUrl || heroPhoto} alt="" /><span>{fields.walkingMinutes ?? 7} دقائق مشي لحرم الجامعة</span><small dir="ltr">1/{photos.length || housingPreview.photos.length}</small></div>
         <div className="wizard-preview-body">
-          <div className="wizard-preview-top"><small><span>{fields.housingType || 'استوديو'}</span><span>{fields.gender || 'طلاب'}</span></small><strong>{fields.monthlyPrice || '950'} ₪ / شهريًا</strong></div>
+          <div className="wizard-preview-top"><small><span>{fields.housingType || 'استوديو'}</span><span>{fields.gender || 'طلاب'}</span></small>
+            {price && <strong><bdi>{price}</bdi> / شهريًا</strong>}
+          </div>
           <h3>{fields.title || housingPreview.title}</h3>
           <p><img src={locationIcon} alt="" />{[fields.city, fields.address].filter(Boolean).join(' · ') || housingPreview.generalAddress}</p>
           {!!(fields.amenities ?? []).length && <ul className="listing-tags">{fields.amenities.map((name) => <li key={name}>{name}</li>)}</ul>}
@@ -469,14 +499,13 @@ function EditHousingBasics({ id, user, onLogout }) {
   const [item, setItem] = useState(null)
   const [fields, setFields] = useState({})
   const [error, setError] = useState('')
-  const [priceError, setPriceError] = useState('')
+  const [rooms, setRooms] = useState([])
   const [busy, setBusy] = useState(false)
   const [photos, setPhotos] = useState([])
   const [photosBusy, setPhotosBusy] = useState(false)
   const detailsUrl = item?.status === 'Draft' ? '/housing/new' : `/housing/details?listing=${id}`
 
   useEffect(() => {
-    if (!user) return
     const controller = new AbortController()
     async function load() {
       const listing = await getHousingDraft(id, controller.signal)
@@ -485,12 +514,13 @@ function EditHousingBasics({ id, user, onLogout }) {
         if (!details.isOwner || !details.canEdit) throw new Error('تعديل الإعلان غير متاح.')
       }
       const [cities, universities] = await Promise.all([
-        getOptions('cities', 'cityId', controller.signal), getOptions('universities', 'universityId', controller.signal),
+        getOptions('cities', 'cityId', controller.signal), getUniversities(controller.signal),
       ])
       if (controller.signal.aborted) return
       const basics = listing.basics
       const cityName = cities.find(({ id }) => id === basics.cityId)?.name
       setItem(listing)
+      setRooms(housingRooms(listing.rooms))
       setPhotos(sortHousingImages(listing.images))
       setFields({
         title: basics.title, address: basics.generalAddress,
@@ -500,7 +530,7 @@ function EditHousingBasics({ id, user, onLogout }) {
         walkingMinutes: basics.walkingMinutesToUniversity ?? 7,
         gender: basics.genderType === 2 ? 'طالبات' : 'طلاب',
         furnished: basics.isFurnished ? 'مفروش' : 'غير مفروش',
-        monthlyPrice: basics.monthlyPrice, availableDate: basics.availableFrom?.slice(0, 10),
+        availableDate: basics.availableFrom?.slice(0, 10),
         amenities: [
           [basics.includesBills, 'فواتير'], [basics.includesInternet, 'إنترنت'],
           [basics.includesWater, 'مي'], [basics.includesHeating, 'تدفئة'],
@@ -513,7 +543,6 @@ function EditHousingBasics({ id, user, onLogout }) {
 
   function update(name, value) {
     setFields((current) => ({ ...current, [name]: value }))
-    if (name === 'monthlyPrice') setPriceError('')
   }
 
   async function submit(event) {
@@ -522,24 +551,11 @@ function EditHousingBasics({ id, user, onLogout }) {
     setBusy(true)
     setError('')
     try {
-      const [cities, universities] = await Promise.all([getOptions('cities', 'cityId'), getOptions('universities', 'universityId')])
-      const city = cities.find(({ name }) => name === (fields.city === 'جنين' ? 'Jenin' : fields.city))
-      const university = universities.find(({ name }) => name === getHousingUniversity(fields.university)?.apiName)
-      if (!city || !university) throw new Error('اختار المدينة والجامعة من القائمة.')
-      const housingTypeId = housingTypes[fields.housingType]
-      if (!housingTypeId) throw new Error('معرّف نوع السكن المختار لسه مش متوفر.')
-      await authenticatedRequest(`/api/v1/housing/${safeId(id)}/basics`, {
-        method: 'PUT',
-        body: {
-          title: fields.title.trim(), generalAddress: fields.address.trim(), cityId: city.id,
-          universityId: university.id, housingTypeId,
-          walkingMinutesToUniversity: fields.walkingMinutes || null,
-          genderType: fields.gender === 'طالبات' ? 2 : 1, isFurnished: fields.furnished === 'مفروش',
-          monthlyPrice: Number(fields.monthlyPrice), availableFrom: fields.availableDate ? `${fields.availableDate}T00:00:00Z` : null,
-          includesBills: fields.amenities.includes('فواتير'), includesInternet: fields.amenities.includes('إنترنت'),
-          includesWater: fields.amenities.includes('مي'), includesHeating: fields.amenities.includes('تدفئة'),
-        },
-      })
+      const changes = { housingId: id, fields, rooms }
+      await saveHousingStage(changes, 0)
+      if (JSON.stringify(rooms) !== JSON.stringify(housingRooms(item.rooms))) {
+        await saveHousingStage(changes, 2)
+      }
       window.location.assign(detailsUrl)
     } catch (error) {
       setError(error.message)
@@ -552,16 +568,16 @@ function EditHousingBasics({ id, user, onLogout }) {
     <HomeHeader activePage="housing" theme={theme} changeTheme={changeTheme} user={user} onLogout={onLogout} />
     <main className="home-container add-housing">
       <h1>عدّل سكنك</h1>
-      {!user && <a href="/login">سجّل دخولك لتعديل إعلانك</a>}
-      {user && !item && !error && <p role="status">عم نحمّل بيانات السكن…</p>}
-      {item && <form onSubmit={submit} onInvalidCapture={(event) => {
-        if (event.target.name === 'monthlyPrice') setPriceError('أدخل سعر بين 1 و100,000 شيكل بالشهر.')
-      }}>
+      {!item && !error && <p role="status">عم نحمّل بيانات السكن…</p>}
+      {item && <ValidatedForm onSubmit={submit}>
         <fieldset className="add-housing-form" disabled={busy}>
           <FormSection step={0}>
-            <Basics fields={fields} update={update} priceError={priceError} field={(name, label, props) =>
+            <Basics fields={fields} update={update} field={(name, label, props) =>
               <Field name={name} label={label} {...props} value={fields[name]} onChange={(event) => update(name, event.target.value)} />
             } toggle={(name, value) => update(name, fields[name].includes(value) ? fields[name].filter((item) => item !== value) : [...fields[name], value])} />
+          </FormSection>
+          <FormSection step={2}>
+            <Rooms rooms={rooms} setRooms={setRooms} />
           </FormSection>
           <section className="add-housing-panel" data-step="5" aria-labelledby="edit-housing-photos">
             <h2 id="edit-housing-photos">صور السكن <small><bdi dir="ltr">{photos.length} / 12</bdi></small></h2>
@@ -588,7 +604,7 @@ function EditHousingBasics({ id, user, onLogout }) {
             <a className="home-button secondary" href={detailsUrl}>رجوع للإعلان</a>
           </div>
         </fieldset>
-      </form>}
+      </ValidatedForm>}
       {error && <p className="login-error" role="alert">{error}</p>}
     </main>
     <HousingFooter />
@@ -600,6 +616,29 @@ export default function AddHousingPage(props) {
   return editId ? <EditHousingBasics id={editId} {...props} /> : <CreateHousingPage {...props} />
 }
 
+function ContactPhone({ phonePrefix, phoneNumber, update, fields, change }) {
+  const validation = useFieldError('phone', 'wizard-phone-hint')
+  const phoneError = validation['aria-invalid']
+  return (
+    <div className="add-housing-field wizard-phone">
+      <label htmlFor="wizard-phone-number">رقم واتساب <span className="add-required" aria-hidden="true">*</span></label>
+      <div className="wizard-phone-input" data-invalid={phoneError} dir="ltr">
+        <select className="wizard-phone-prefix" aria-label="مقدمة رقم واتساب" value={phonePrefix} onChange={(event) => update('phonePrefix', event.target.value)}>
+          <option value="+970">+970</option>
+          <option value="+972">+972</option>
+        </select>
+        <input id="wizard-phone-number" name="phone" {...validation} type="tel" inputMode="numeric" autoComplete="tel-national" required pattern="5[69][0-9]{7}" placeholder="599123456" value={phoneNumber} onChange={(event) => {
+          const value = event.target.value
+          const prefix = value.trim().match(/^(?:\+|00)(97[02])/)
+          change('fields', { ...fields, phonePrefix: prefix ? `+${prefix[1]}` : phonePrefix, phone: normalizePhone(value) })
+        }} />
+      </div>
+      <FieldError name="phone" />
+      <small id="wizard-phone-hint">اكتب 9 أرقام تبدأ بـ 59 أو 56، بدون الصفر الأول.</small>
+    </div>
+  )
+}
+
 function CreateHousingPage({ user, onLogout }) {
   const { theme, changeTheme } = useTheme()
   const [draft, setDraft] = useState(emptyDraft)
@@ -609,25 +648,28 @@ function CreateHousingPage({ user, onLogout }) {
   const [error, setError] = useState('')
   const [loadError, setLoadError] = useState('')
   const [loadAttempt, setLoadAttempt] = useState(0)
-  const [priceError, setPriceError] = useState('')
-  const [publishAttempted, setPublishAttempted] = useState(false)
   const [publishedId, setPublishedId] = useState(null)
   const [urls, setUrls] = useState([])
-  const draftKey = user ? `owner:${user.userId}` : 'guest'
-  const { fields, photos, rooms = [newRoom], step = 0 } = draft
+  const draftKey = `owner:${user.userId}`
+  const { fields, photos, step = 0 } = draft
+  const rooms = draft.rooms?.length ? draft.rooms : [newRoom]
   const phoneNumber = normalizePhone(fields.phone)
   const phonePrefix = fields.phonePrefix ?? (/^(?:\+|00)?972/.test(fields.phone ?? '') ? '+972' : '+970')
   const validPhone = /^5[69][0-9]{7}$/.test(phoneNumber)
-  const phoneError = publishAttempted && !validPhone
+  const extraErrors = {}
+  if (step === 1 && fields.buildingFloors && fields.floor > fields.buildingFloors) {
+    extraErrors.floor = 'رقم الطابق لازم يكون أقل من عدد طوابق العمارة أو يساويه.'
+  }
+  if (step === 4 && !photos.length) extraErrors.photos = 'أضف صورة واحدة على الأقل قبل النشر.'
 
   useEffect(() => {
     const controller = new AbortController()
     setLoadError('')
-    const request = user ? restoreHousingDraft(controller.signal).then(async (serverDraft) => {
+    const request = restoreHousingDraft(controller.signal).then(async (serverDraft) => {
       if (serverDraft || controller.signal.aborted) return serverDraft
       const local = await draftStorage('readonly', (store) => store.get(draftKey)).catch(() => null)
       return local ? { ...local, housingId: undefined, step: 0 } : null
-    }) : Promise.resolve(null)
+    })
     request.then((saved) => {
       if (controller.signal.aborted) return
       setDraft(saved ?? emptyDraft)
@@ -648,7 +690,6 @@ function CreateHousingPage({ user, onLogout }) {
   }
   function update(name, value) {
     change('fields', { ...fields, [name]: value })
-    if (name === 'monthlyPrice') setPriceError('')
   }
   function toggle(name, value) {
     const selected = fields[name] ?? []
@@ -658,24 +699,17 @@ function CreateHousingPage({ user, onLogout }) {
     return <Field name={name} label={label} value={fields[name]} onChange={(event) => update(name, event.target.value)} {...props} />
   }
   function goToStep(index) {
-    setPublishAttempted(false)
     change('step', index)
     document.querySelector('.wizard-steps')?.scrollIntoView({ block: 'start' })
   }
   async function submit(event) {
     event.preventDefault()
-    if (!user) { setError('سجّل دخولك بحساب صاحب سكن عشان تحفظ الإعلان.'); return }
     if (saving || photosBusy || publishedId) return
-    if (step === 4) {
-      setPublishAttempted(true)
-      if (!photos.length || !validPhone) return
-      setPublishAttempted(false)
-    }
     setSaving(true)
     setError('')
     try {
       if (step < 4) {
-        const result = await saveHousingStage(draft, step)
+        const result = await saveHousingStage({ ...draft, rooms }, step)
         setDraft((current) => ({ ...current, housingId: result.housingId }))
         goToStep(step + 1)
       } else {
@@ -691,7 +725,7 @@ function CreateHousingPage({ user, onLogout }) {
   }
 
   if (publishedId) {
-    return <PublishSuccess housingId={publishedId} fields={fields} theme={theme} changeTheme={changeTheme} user={user} onLogout={onLogout} />
+    return <PublishSuccess housingId={publishedId} fields={fields} rooms={rooms} theme={theme} changeTheme={changeTheme} user={user} onLogout={onLogout} />
   }
 
   return (
@@ -711,17 +745,15 @@ function CreateHousingPage({ user, onLogout }) {
             <p>{loadError}</p><button className="home-button secondary" type="button" onClick={() => setLoadAttempt((current) => current + 1)}>حاول مرة ثانية</button>
           </div> : <p role="status">عم نحمّل المسودة…</p>) : (
             <div className="wizard-layout">
-              <form onSubmit={submit} noValidate={step === 4} onInvalidCapture={(event) => {
-                if (event.target.name === 'monthlyPrice') setPriceError('أدخل سعر بين 1 و100,000 شيكل بالشهر.')
-              }}>
+              <ValidatedForm key={step} onSubmit={submit} extraErrors={extraErrors}>
                 <fieldset className="add-housing-form" disabled={saving}>
                   <FormSection step={step} photoCount={photos.length}>
-                    {step === 0 && <Basics field={field} fields={fields} update={update} toggle={toggle} priceError={priceError} />}
+                    {step === 0 && <Basics field={field} fields={fields} update={update} toggle={toggle} />}
                     {step === 1 && <Building field={field} fields={fields} rooms={rooms} update={update} toggle={toggle} />}
                     {step === 2 && <Rooms rooms={rooms} setRooms={(items) => change('rooms', items)} />}
                     {step === 3 && <EquipmentAndRules fields={fields} update={update} toggle={toggle} theme={theme} />}
                     {step === 4 && <>
-                      <Photos photos={photos} urls={urls} missingPhoto={publishAttempted && !photos.length} onBusyChange={setPhotosBusy}
+                      <Photos photos={photos} urls={urls} onBusyChange={setPhotosBusy}
                         onUpload={async (files) => {
                           const added = await uploadHousingImages(draft.housingId, files)
                           change('photos', [...photos, ...sortHousingImages(added)])
@@ -736,22 +768,7 @@ function CreateHousingPage({ user, onLogout }) {
                           }
                           change('photos', ordered)
                         }} />
-                      <div className="add-housing-field wizard-phone">
-                        <label htmlFor="wizard-phone-number">رقم واتساب <span className="add-required" aria-hidden="true">*</span></label>
-                        <div className="wizard-phone-input" data-invalid={phoneError} dir="ltr">
-                          <select className="wizard-phone-prefix" aria-label="مقدمة رقم واتساب" value={phonePrefix} onChange={(event) => update('phonePrefix', event.target.value)}>
-                            <option value="+970">+970</option>
-                            <option value="+972">+972</option>
-                          </select>
-                          <input id="wizard-phone-number" name="phone" aria-invalid={phoneError} aria-describedby={phoneError ? 'wizard-phone-error wizard-phone-hint' : 'wizard-phone-hint'} type="tel" inputMode="numeric" autoComplete="tel-national" required pattern="5[69][0-9]{7}" placeholder="599123456" value={phoneNumber} onChange={(event) => {
-                            const value = event.target.value
-                            const prefix = value.trim().match(/^(?:\+|00)(97[02])/)
-                            change('fields', { ...fields, phonePrefix: prefix ? `+${prefix[1]}` : phonePrefix, phone: normalizePhone(value) })
-                          }} />
-                        </div>
-                        {phoneError && <p className="wizard-field-error" id="wizard-phone-error" role="alert">{phoneNumber ? 'أدخل 9 أرقام تبدأ بـ 59 أو 56، بدون المقدمة.' : 'أدخل رقم واتساب قبل النشر.'}</p>}
-                        <small id="wizard-phone-hint">اكتب 9 أرقام تبدأ بـ 59 أو 56، بدون الصفر الأول.</small>
-                      </div>
+                      <ContactPhone phonePrefix={phonePrefix} phoneNumber={phoneNumber} fields={fields} update={update} change={change} />
                       <div className="wizard-whatsapp"><strong>معاينة رسالة واتساب الافتراضية</strong><p>مرحباً، شفت إعلانك عن {fields.title || 'السكن'} على محوَر وبدي أسأل عنه. هل لسا متاح؟</p></div>
                       <div className="wizard-summary wizard-publish-check">
                         <strong>جاهز للنشر؟</strong>
@@ -771,8 +788,8 @@ function CreateHousingPage({ user, onLogout }) {
                   </div>
                 </fieldset>
                 {error && <p className="login-error" role="alert">{error}</p>}
-              </form>
-              <LivePreview fields={fields} photos={urls} step={step} />
+              </ValidatedForm>
+              <LivePreview fields={fields} rooms={rooms} photos={urls} step={step} />
             </div>
           )}
         </div>

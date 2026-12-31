@@ -1,4 +1,5 @@
 import { authenticatedRequest, getOptions, safeId } from './api.js'
+import { getUniversities, universityName } from './universities.js'
 
 const housingPath = '/api/v1/housing'
 export const housingTypes = { 'استوديو': 1, 'غرفة': 2, 'شقة مشتركة': 3 }
@@ -16,24 +17,13 @@ export const kitchenHousingEquipment = Object.keys(amenities).filter((name) => a
 export function isKitchenHousingEquipment(name) {
   return kitchenHousingEquipment.includes(aliases[name] ?? name)
 }
-export const housingUniversities = [
-  { label: 'جامعة النجاح الوطنية', apiName: 'جامعة النجاح الوطنية' },
-  { label: 'الجامعة العربية الأمريكية', apiName: 'Arab American University' },
-]
-
-export function getHousingUniversity(value) {
-  const name = value?.trim().split(/\s+[—–-]\s+/)[0]
-  return housingUniversities.find(({ label, apiName }) => label === name || apiName === name)
-}
-
 async function basicsPayload(fields) {
   const [cities, universities] = await Promise.all([
-    getOptions('cities', 'cityId'), getOptions('universities', 'universityId'),
+    getOptions('cities', 'cityId'), getUniversities(),
   ])
   const cityName = fields.city === 'جنين' ? 'Jenin' : fields.city
   const cityId = cities.find(({ name }) => name === cityName)?.id
-  const universityName = getHousingUniversity(fields.university)?.apiName
-  const universityId = universities.find(({ name }) => name === universityName)?.id
+  const universityId = universities.find(({ name }) => name === universityName(fields.university))?.id
   if (!cityId || !universityId) throw new Error('ارجع لخطوة الأساسيات وتأكد إنك اخترت المدينة والجامعة من الخيارات.')
 
   const included = fields.amenities ?? []
@@ -41,7 +31,7 @@ async function basicsPayload(fields) {
     title: fields.title?.trim(), cityId, universityId, housingTypeId: housingTypes[fields.housingType],
     generalAddress: fields.address?.trim(), walkingMinutesToUniversity: fields.walkingMinutes || null,
     genderType: fields.gender === 'طالبات' ? 2 : 1, isFurnished: fields.furnished === 'مفروش',
-    monthlyPrice: Number(fields.monthlyPrice), availableFrom: fields.availableDate ? `${fields.availableDate}T00:00:00Z` : null,
+    availableFrom: fields.availableDate ? `${fields.availableDate}T00:00:00Z` : null,
     includesBills: included.includes('فواتير'), includesInternet: included.includes('إنترنت'),
     includesWater: included.includes('مي'), includesHeating: included.includes('تدفئة'),
   }
@@ -73,11 +63,23 @@ export function sortHousingImages(images) {
   return [...images].sort((a, b) => Number(b.isCover) - Number(a.isCover) || a.displayOrder - b.displayOrder)
 }
 
+export function housingRooms(rooms) {
+  return rooms.map((room) => ({
+    name: room.roomName, monthlyPrice: room.monthlyPrice || '',
+    capacity: room.capacity ?? 1, available: room.availableSpots ?? 0, full: room.isReservedAsWhole,
+    furniture: { 'سرير': room.bedsCount, 'خزانة ملابس': room.wardrobesCount, 'مكتب دراسة': room.desksCount, 'كرسي مكتب': room.deskChairsCount, 'علاقة ملابس': room.clothesRacksCount, 'كومادينة': room.nightstandsCount },
+    features: [
+      [room.hasWindow, 'نافذة'], [room.hasBalcony, 'شرفة'], [room.hasAC, 'تكييف'],
+      [room.hasPrivateBathroom, 'حمام خاص'], [room.hasHeating, 'تدفئة'],
+    ].filter(([enabled]) => enabled).map(([, label]) => label),
+  }))
+}
+
 export async function restoreHousingDraft(signal) {
   const draft = await getCurrentHousingDraft(signal)
   if (!draft) return null
   const [cities, universities] = await Promise.all([
-    getOptions('cities', 'cityId', signal), getOptions('universities', 'universityId', signal),
+    getOptions('cities', 'cityId', signal), getUniversities(signal),
   ])
   const basics = draft.basics
   const building = draft.building ?? {}
@@ -86,14 +88,14 @@ export async function restoreHousingDraft(signal) {
   const flags = (entries) => entries.filter(([enabled]) => enabled).map(([, label]) => label)
   return {
     housingId: draft.housingId,
-    step: !draft.progress.buildingDone ? 1 : !draft.progress.roomsDone ? 2 : !draft.progress.amenitiesDone ? 3 : 4,
+    step: !draft.progress.buildingDone ? 1 : !draft.progress.roomsDone || draft.rooms.some(room => !room.monthlyPrice) ? 2 : !draft.progress.amenitiesDone ? 3 : 4,
     fields: {
       title: basics.title, city: city === 'Jenin' ? 'جنين' : city,
       university: universities.find(({ id }) => id === basics.universityId)?.name,
       housingType: Object.keys(housingTypes).find((name) => housingTypes[name] === basics.housingTypeId),
       address: basics.generalAddress, walkingMinutes: basics.walkingMinutesToUniversity ?? 7,
       gender: basics.genderType === 2 ? 'طالبات' : 'طلاب', furnished: basics.isFurnished ? 'مفروش' : 'غير مفروش',
-      monthlyPrice: basics.monthlyPrice, availableDate: basics.availableFrom?.slice(0, 10),
+      availableDate: basics.availableFrom?.slice(0, 10),
       amenities: flags([[basics.includesBills, 'فواتير'], [basics.includesInternet, 'إنترنت'], [basics.includesWater, 'مي'], [basics.includesHeating, 'تدفئة']]),
       yearBuilt: building.yearBuilt, area: building.areaSqm, floor: building.unitFloorNumber,
       buildingFloors: building.buildingFloorsCount, units: building.buildingApartmentsCount,
@@ -102,11 +104,7 @@ export async function restoreHousingDraft(signal) {
       generalFeatures: selected(generalHousingEquipment), kitchenFeatures: selected(kitchenHousingEquipment),
       rules: draft.notes ?? '', phone: draft.contactPhone ?? '',
     },
-    rooms: draft.rooms.map((room) => ({
-      capacity: room.capacity ?? 1, available: room.availableSpots ?? 0, full: room.isReservedAsWhole,
-      furniture: { 'سرير': room.bedsCount, 'خزانة ملابس': room.wardrobesCount, 'مكتب دراسة': room.desksCount, 'كرسي مكتب': room.deskChairsCount, 'علاقة ملابس': room.clothesRacksCount, 'كومادينة': room.nightstandsCount },
-      features: flags([[room.hasWindow, 'نافذة'], [room.hasBalcony, 'شرفة'], [room.hasAC, 'تكييف'], [room.hasPrivateBathroom, 'حمام خاص'], [room.hasHeating, 'تدفئة']]),
-    })),
+    rooms: housingRooms(draft.rooms),
     photos: sortHousingImages(draft.images),
   }
 }
@@ -133,8 +131,9 @@ export async function saveHousingStage({ fields, rooms, housingId }, step) {
     })
   }
   if (step === 2) {
-    const roomInputs = rooms.map(({ capacity, available, full, furniture, features }, index) => ({
-      roomName: `غرفة ${index + 1}`, capacity, availableSpots: full ? 0 : available, isReservedAsWhole: full,
+    const roomInputs = rooms.map(({ name, monthlyPrice, capacity, available, full, furniture, features }, index) => ({
+      roomName: name || `غرفة ${index + 1}`, capacity, monthlyPrice: Number(monthlyPrice),
+      availableSpots: full ? 0 : available, isReservedAsWhole: full,
       bedsCount: furniture['سرير'] ?? 0, wardrobesCount: furniture['خزانة ملابس'] ?? 0,
       desksCount: furniture['مكتب دراسة'] ?? 0, deskChairsCount: furniture['كرسي مكتب'] ?? 0,
       clothesRacksCount: furniture['علاقة ملابس'] ?? 0, hasWindow: features.includes('نافذة'),
@@ -142,6 +141,14 @@ export async function saveHousingStage({ fields, rooms, housingId }, step) {
       hasPrivateBathroom: features.includes('حمام خاص'), hasBalcony: features.includes('شرفة'),
       hasAC: features.includes('تكييف'), hasHeating: features.includes('تدفئة'),
     }))
+    for (const room of roomInputs) {
+      if (!(room.monthlyPrice >= 1 && room.monthlyPrice <= 100000)) {
+        throw new Error(`أدخل سعر الطالب في ${room.roomName} بين 1 و100,000 شيكل بالشهر.`)
+      }
+      if (!Number.isInteger(room.availableSpots) || room.availableSpots < 0 || room.availableSpots > room.capacity) {
+        throw new Error(`حدّد عدد الأماكن المتاحة في ${room.roomName} من 0 إلى ${room.capacity}.`)
+      }
+    }
     const result = await put('rooms', { rooms: roomInputs })
     if (roomInputs.some((room) => room.nightstandsCount > 0)) {
       const saved = await getHousingDraft(housingId)

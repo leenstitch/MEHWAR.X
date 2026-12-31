@@ -3,8 +3,12 @@ import { UiIcon } from './SiteIdentity.jsx'
 import eyeIcon from './assets/ui-eye.svg'
 import eyeOffIcon from './assets/ui-eye-off.svg'
 import { login } from './api.js'
+import { isRoommateDestination } from './roommateData.js'
+import { isHousingDestination } from './housingAccess.js'
+import ValidatedForm, { FieldError, useFieldError } from './ValidatedForm.jsx'
 
 function LoginPasswordField({ hasError }) {
+  const validation = useFieldError('password', hasError ? 'login-error' : undefined)
   const [showPassword, setShowPassword] = useState(false)
 
   return (
@@ -20,8 +24,8 @@ function LoginPasswordField({ hasError }) {
           type={showPassword ? 'text' : 'password'}
           autoComplete="current-password"
           dir="ltr"
-          aria-invalid={hasError}
-          aria-describedby={hasError ? 'login-error' : undefined}
+          {...validation}
+          aria-invalid={hasError || validation['aria-invalid']}
           required
         />
         <button type="button" onClick={() => setShowPassword(!showPassword)}>
@@ -29,6 +33,20 @@ function LoginPasswordField({ hasError }) {
           {showPassword ? 'إخفاء' : 'إظهار'}
         </button>
       </div>
+      <FieldError name="password" />
+    </div>
+  )
+}
+
+function IdentifierField({ hasError }) {
+  const validation = useFieldError('identifier', hasError ? 'login-error' : undefined)
+  return (
+    <div className="form-field">
+      <label htmlFor="identifier">الإيميل أو رقم الجوال</label>
+      <input id="identifier" name="identifier" dir="ltr" autoComplete="username"
+        placeholder="name@najah.edu أو 059XXXXXXX" required {...validation}
+        aria-invalid={hasError || validation['aria-invalid']} />
+      <FieldError name="identifier" />
     </div>
   )
 }
@@ -37,6 +55,7 @@ export default function LoginPage({ onAuthenticated }) {
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
   const expired = new URLSearchParams(window.location.search).get('session') === 'expired'
+  const returnTo = new URLSearchParams(window.location.search).get('returnTo')
 
   const isLoading = status === 'loading'
   const hasError = status === 'error'
@@ -52,7 +71,9 @@ export default function LoginPage({ onAuthenticated }) {
         identifier: fields.get('identifier').trim(),
         password: fields.get('password'),
       })
-      onAuthenticated(user, '/')
+      const housingPage = /^\/housing(?:\/details\?listing=\d+)?$/.test(returnTo)
+      const allowed = housingPage || isHousingDestination(returnTo) || isRoommateDestination(returnTo)
+      onAuthenticated(user, allowed ? returnTo : '/')
     } catch (error) {
       setError(error.message)
       setStatus('error')
@@ -69,8 +90,10 @@ export default function LoginPage({ onAuthenticated }) {
       <p className="login-description">سجّل دخولك وكمّل متابعة سكناتك المحفوظة وطلباتك.</p>
 
       {expired && <p role="status">انتهت الجلسة، سجّل دخولك من جديد.</p>}
+      {isHousingDestination(returnTo) && <p role="status">سجّل دخولك بحساب صاحب سكن عشان تضيف أو تعدّل سكنك.</p>}
+      {isRoommateDestination(returnTo) && <p role="status">سجّل دخولك بحساب طالب عشان تكمّل بإعلانات شريك السكن.</p>}
 
-      <form onSubmit={handleSubmit} onChange={clearError}>
+      <ValidatedForm onSubmit={handleSubmit} onInput={clearError}>
         {hasError && (
           <p id="login-error" className="login-error" role="alert">
             {error}
@@ -78,19 +101,7 @@ export default function LoginPage({ onAuthenticated }) {
         )}
 
         <fieldset disabled={isLoading} aria-busy={isLoading}>
-          <div className="form-field">
-            <label htmlFor="identifier">الإيميل أو رقم الجوال</label>
-            <input
-              id="identifier"
-              name="identifier"
-              dir="ltr"
-              autoComplete="username"
-              placeholder="name@najah.edu أو 059XXXXXXX"
-              aria-invalid={hasError}
-              aria-describedby={hasError ? 'login-error' : undefined}
-              required
-            />
-          </div>
+          <IdentifierField hasError={hasError} />
 
           <LoginPasswordField hasError={hasError} />
 
@@ -99,7 +110,7 @@ export default function LoginPage({ onAuthenticated }) {
           </button>
         </fieldset>
         <span className="sr-only" role="status">{isLoading ? 'عم بندخلك…' : ''}</span>
-      </form>
+      </ValidatedForm>
 
       <div className="divider">أو</div>
       <a className="guest-link" href="/housing">كمّل كزائر وتصفّح السكنات</a>

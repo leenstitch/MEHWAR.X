@@ -1,0 +1,83 @@
+@reference "./app.css";
+
+.home-page, .login-page, .upcoming { @apply isolate; }
+
+.page-sky {
+  @apply fixed inset-0 -z-10 pointer-events-none overflow-hidden;
+  --sky-blue: #1b76d1;
+  --sky-light: #29b6f6;
+  --sky-gold: #f4a236;
+}
+
+[data-theme='dark'] .page-sky {
+  --sky-blue: #79d3ff;
+  --sky-light: #29b6f6;
+}
+
+.sky-stars { @apply absolute inset-0; }
+.sky-stars i {
+  @apply absolute size-2 bg-[var(--sky-blue)] opacity-40;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+.sky-stars i:nth-child(3n) { @apply size-3 bg-[var(--sky-gold)]; }
+.sky-stars i:nth-child(2n) { @apply size-1.5 bg-[var(--sky-light)]; }
+
+.sky-meteor {
+  @apply absolute h-0.5 w-24 rounded-full opacity-0;
+  --trail: var(--sky-light);
+  left: 58%;
+  top: 12%;
+  background: linear-gradient(to right, transparent, var(--trail));
+  transform-origin: right center;
+}
+
+.sky-meteor::after {
+  @apply absolute right-0 top-1/2 size-1.5 -translate-y-1/2 rounded-full content-[''];
+  background: var(--trail);
+  box-shadow: 0 0 8px var(--trail);
+}
+
+.sky-arrow {
+  --trail: var(--sky-blue);
+  @apply w-16;
+  left: 17%;
+  top: 49%;
+}
+.sky-arrow::after {
+  @apply size-2 rounded-none bg-transparent shadow-none border-0 border-t-2 border-r-2 border-solid;
+  border-color: var(--trail);
+  rotate: 45deg;
+}
+.sky-gold {
+  --trail: var(--sky-gold);
+  @apply w-14;
+  left: 38%;
+  top: 65%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sky-stars { transition: translate 700ms ease-out; }
+  .sky-stars i { animation: twinkle 4.5s ease-in-out infinite; }
+  .sky-meteor { animation: meteor-flight 9s linear infinite; }
+  .sky-arrow { animation-delay: -6s; }
+  .sky-gold { animation-delay: -3s; }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: .22; transform: scale(.75); }
+    50% { opacity: .78; transform: scale(1.15); }
+  }
+  @keyframes meteor-flight {
+    0% { opacity: 0; transform: translate(-12vw, -6vh) rotate(28deg); }
+    4%, 14% { opacity: .7; }
+    22%, 100% { opacity: 0; transform: translate(24vw, 15vh) rotate(28deg); }
+  }
+}
+
+@media (max-width: 650px) {
+  .sky-stars i:nth-child(even), .sky-arrow { display: none; }
+  .sky-meteor { @apply w-12; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-stars { translate: none !important; }
+}

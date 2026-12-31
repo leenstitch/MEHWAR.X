@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { getHousingDetails, housingAvailability, housingWhatsAppNumber, includedHousingAmenities, setHousingVisibility, setRoomAvailability } from './api.js'
 import { housingPreview } from './housingPreview.js'
 import { isKitchenHousingEquipment } from './housingPublish.js'
-import { HomeHeader } from './HomePage.jsx'
+import { HomeHeader, HousingPhone } from './HomePage.jsx'
+import { housingPrice } from './housingPrice.js'
 import { HousingFooter } from './HousingPage.jsx'
 import { UiIcon, useTheme } from './SiteIdentity.jsx'
 import heroPhoto from './assets/home/room-hero.jpg'
@@ -112,8 +113,8 @@ function EquipmentPanel({ title, icon, items }) {
   return (
     <DetailSection title={title} icon={icon} className="detail-equipment">
       <div className="detail-equipment-columns">
-        {[items.slice(0, split), items.slice(split)].map((column) => (
-          <ul key={column[0]}>
+        {[items.slice(0, split), items.slice(split)].map((column, index) => (
+          <ul key={index}>
             {column.map((item) => <li key={item}><HousingDesignIcon label={item} />{item}</li>)}
           </ul>
         ))}
@@ -134,18 +135,19 @@ function Tags({ tags }) {
   return <ul className="detail-tags">{tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>
 }
 
-function ContactPanel({ item, onContact }) {
+function ContactPanel({ item, user, onContact }) {
   return (
     <aside className="detail-panel detail-contact" aria-label="السعر والتواصل">
       <div className="detail-price-row">
-        <div><strong><bdi>{item.monthlyPrice} ₪</bdi></strong> <small>/ بالشهر</small></div>
+        <div><strong><bdi>{housingPrice(item)}</bdi></strong> <small>/ بالشهر</small></div>
         {item.genderType === 1 && <span className="detail-chip detail-chip-blue">طلاب</span>}
         {item.genderType === 2 && <span className="detail-chip detail-chip-blue">طالبات</span>}
       </div>
       <p className={item.availableSpots > 0 ? 'detail-available' : 'detail-full'}>● {housingAvailability(item)}</p>
       {!!item.amenities?.length && <div className="detail-contact-block"><small>الأسعار تشمل</small><Tags tags={item.amenities} /></div>}
       <div className="detail-owner"><img src={housingIcon} alt="" /><div><strong>{item.ownerName || 'صاحب السكن'}</strong>{item.ownerName && <small>صاحب السكن</small>}</div></div>
-      <button className="home-button whatsapp" type="button" onClick={onContact}><img className="contact-icon" src={whatsappIcon} alt="" /> احكي عبر واتساب</button>
+      <HousingPhone phone={item.contactPhone} user={user} />
+      {item.contactPhone && <button className="home-button whatsapp" type="button" onClick={onContact}><img className="contact-icon" src={whatsappIcon} alt="" /> احكي عبر واتساب</button>}
     </aside>
   )
 }
@@ -177,7 +179,7 @@ function RoomDetails({ rooms, housingId, onRoomSaved }) {
     <section>
       <header className="detail-section-line"><h2>تفاصيل الغرف</h2><small>{rooms.length} غرف موجودة في السكن</small></header>
       <div className="detail-two-cols">
-        {rooms.map(({ roomId, spots, capacity, closets, name, furniture, features, full }, index) => (
+        {rooms.map(({ roomId, spots, capacity, closets, name, furniture, features, full, monthlyPrice }, index) => (
           <article className="detail-panel detail-room" data-full={spots === 0} key={roomId ?? index}>
             <header className="detail-section-line">
               <strong>{name || `غرفة ${index + 1}`}</strong>
@@ -188,6 +190,7 @@ function RoomDetails({ rooms, housingId, onRoomSaved }) {
                 <small>{full ? 'محجوزة كاملة' : `متاح ${spots} من ${capacity}`}</small>
               </span>
             </header>
+            <p className="detail-room-price">سعر الطالب الواحد <strong><bdi>{monthlyPrice} ₪</bdi> / بالشهر</strong></p>
             {housingId && roomId && <RoomAvailability housingId={housingId} roomId={roomId} spots={spots} capacity={capacity} full={full} onSaved={onRoomSaved} />}
             <p>الأثاث</p><Tags tags={furniture ?? ['سرير 1', `خزانة ملابس ${closets}`, 'مكتب دراسة 1', 'كرسي مكتب 1', 'علاقة ملابس 1']} />
             <div className="detail-room-amenities">
@@ -318,7 +321,7 @@ function HousingOwnerPanel({ item, onVisibilityChange }) {
   </aside>
 }
 
-function HousingDetailContent({ item, onVisibilityChange, onRoomSaved }) {
+function HousingDetailContent({ item, user, onVisibilityChange, onRoomSaved }) {
   const photos = item.photos || [[item.coverImageUrl, 'صورة السكن']]
   const favoriteKey = `mehwar-favorite:housing:${item.housingId}`
   const [saved, setSaved] = useState(() => localStorage.getItem(favoriteKey) === '1')
@@ -360,7 +363,7 @@ function HousingDetailContent({ item, onVisibilityChange, onRoomSaved }) {
       </section>
       <div className="home-container details-layout">
         <HousingInformation item={item} onRoomSaved={onRoomSaved} />
-        <ContactPanel item={item} onContact={() => setDialog({ type: 'contact' })} />
+        <ContactPanel item={item} user={user} onContact={() => setDialog({ type: 'contact' })} />
       </div>
       {dialog && <DetailsDialog dialog={dialog} photos={photos} item={item} saved={saved} onClose={() => setDialog(null)} onPhoto={(index) => setDialog({ type: 'gallery', index })} onSave={toggleSave} />}
     </>
@@ -392,7 +395,7 @@ function housingDetailsView(item) {
     ].filter(([enabled]) => enabled).map(([, name]) => name) : null,
     rooms: item.rooms.map((room) => ({
       roomId: room.roomId, full: room.isReservedAsWhole,
-      name: room.roomName,
+      name: room.roomName, monthlyPrice: room.monthlyPrice,
       spots: room.isReservedAsWhole ? 0 : room.availableSpots ?? 0,
       capacity: room.capacity ?? 0,
       furniture: [
@@ -417,6 +420,8 @@ export default function HousingDetailsPage({ user, onLogout }) {
 
   useEffect(() => {
     if (!listingId) return
+    setItem(null)
+    setError('')
     const controller = new AbortController()
     getHousingDetails(listingId, controller.signal).then((item) => {
       if (!controller.signal.aborted) setItem(housingDetailsView(item))
@@ -431,7 +436,7 @@ export default function HousingDetailsPage({ user, onLogout }) {
     <div className="home-page" data-theme={theme}>
       <HomeHeader activePage="housing" publishHousing theme={theme} changeTheme={changeTheme} user={user} onLogout={onLogout} />
       <main>
-        {listing ? <HousingDetailContent key={listing.housingId} item={listing} onVisibilityChange={(status) => setItem((current) => ({ ...current, ...status }))} onRoomSaved={(saved) => setItem((current) => {
+        {listing ? <HousingDetailContent key={listing.housingId} item={listing} user={user} onVisibilityChange={(status) => setItem((current) => ({ ...current, ...status }))} onRoomSaved={(saved) => setItem((current) => {
           const rooms = current.rooms.map((room) => room.roomId === saved.roomId ? {
             ...room, full: saved.isReservedAsWhole, spots: saved.isReservedAsWhole ? 0 : saved.availableSpots,
           } : room)

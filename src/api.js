@@ -92,7 +92,8 @@ export async function restoreSession() {
 }
 
 export async function authenticatedRequest(path, options = {}) {
-  if (!session || Date.parse(session.accessTokenExpiresAt) <= Date.now()) await refreshSession()
+  if (!session?.accessToken || !(Date.parse(session.accessTokenExpiresAt) > Date.now())) await refreshSession()
+  if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
   const token = session.accessToken
   try {
     return await request(path, { ...options, token })
@@ -114,8 +115,50 @@ export function getOptions(endpoint, idField, signal) {
   )
 }
 
+function housingRequest(path, signal) {
+  if (session || localStorage.getItem(sessionKey)) return authenticatedRequest(path, { signal })
+  return request(path, { signal, credentials: 'omit' })
+}
+
 export function getFeaturedHousing(signal, take = 8) {
-  return request(`/api/v1/housing/featured?take=${take}`, { signal, credentials: 'omit' })
+  return housingRequest(`/api/v1/housing/featured?take=${take}`, signal)
+}
+
+const sharedHousing = '/api/v1/shared-housing'
+
+export function getRoommates(page, mine, signal) {
+  const path = `${sharedHousing}${mine ? '/mine' : ''}?page=${page}&pageSize=12`
+  return mine || session ? authenticatedRequest(path, { signal }) : request(path, { signal })
+}
+
+export function getRoommate(id, signal) {
+  const path = `${sharedHousing}/${encodeURIComponent(id)}`
+  return session ? authenticatedRequest(path, { signal }) : request(path, { signal })
+}
+
+export async function getRoommateDraft(signal) {
+  try {
+    return await authenticatedRequest(`${sharedHousing}/draft`, { signal })
+  } catch (error) {
+    if (error.status === 404) return null
+    throw error
+  }
+}
+
+export function saveRoommateDraft(body) {
+  return authenticatedRequest(`${sharedHousing}/draft`, { method: 'PUT', body })
+}
+
+export function publishRoommate() {
+  return authenticatedRequest(`${sharedHousing}/draft/publish`, { method: 'POST' })
+}
+
+export function editRoommate(id, body) {
+  return authenticatedRequest(`${sharedHousing}/${id}`, { method: 'PUT', body })
+}
+
+export function hideRoommate(id, value) {
+  return authenticatedRequest(`${sharedHousing}/${id}/hidden`, { method: 'PATCH', body: { value } })
 }
 
 export function includedHousingAmenities(item) {
@@ -128,7 +171,7 @@ export function includedHousingAmenities(item) {
 export async function getHousingCatalog(signal) {
   const getPage = (page) => {
     const path = `/api/v1/housing?page=${page}&pageSize=50`
-    return session ? authenticatedRequest(path, { signal }) : request(path, { signal, credentials: 'omit' })
+    return housingRequest(path, signal)
   }
   const first = await getPage(1)
   const items = [...first.items]
@@ -142,7 +185,7 @@ export async function getHousingCatalog(signal) {
 
 export async function getHousingDetails(id, signal) {
   const path = `/api/v1/housing/${safeId(id)}`
-  return session ? authenticatedRequest(path, { signal }) : request(path, { signal, credentials: 'omit' })
+  return housingRequest(path, signal)
 }
 
 export async function getMyHousing(signal) {

@@ -1,17 +1,23 @@
 import { Brand, ThemeButton, useTheme } from './SiteIdentity.jsx'
+import PageSky from './PageSky.jsx'
 import campusIcon from './assets/campus.svg'
 import walkingIcon from './assets/walking-distance.svg'
 import roommateIcon from './assets/roommate.svg'
 import verifiedHousingIcon from './assets/icon-verified-housing.svg'
+import logo from './assets/mehwar-logo.jpg'
 
 export default function AuthLayout({ page, onAuthLink, children }) {
   const { theme, changeTheme } = useTheme()
 
   return (
-    <main className="login-page" data-theme={theme} onClick={onAuthLink}>
+    <main className="login-page" data-page={page} data-theme={theme} onClick={onAuthLink}>
+      <PageSky />
       <header className="login-header">
         <Brand />
-        <ThemeButton theme={theme} onChange={changeTheme} />
+        <div className="auth-header-actions">
+          <ThemeButton theme={theme} onChange={changeTheme} />
+          {page === 'register' && <a className="theme-button" href="/">العودة للرئيسية</a>}
+        </div>
       </header>
 
       <div className="login-layout">
@@ -27,7 +33,10 @@ export default function AuthLayout({ page, onAuthLink, children }) {
               <img src={campusIcon} alt="" />
               بوابة الطلاب · نابلس وجنين
             </p>
-            <h2>ادخل مدارك.</h2>
+            <h2>
+              {page === 'register' ? 'ابدأ محورك.' : 'ادخل مدارك.'}
+              {page === 'register' && <img className="success-logo" src={logo} alt="" width="44" height="44" />}
+            </h2>
             <p className="intro-description">
               نقطة التقاء سكناتك الموثوقة، شريك السكن المناسب، والخدمات القريبة من حرم جامعتك في مكان واحد سريع وواضح.
             </p>
@@ -48,7 +57,7 @@ export default function AuthLayout({ page, onAuthLink, children }) {
           </div>
         </aside>
         <section className="login-card" aria-labelledby={page === 'login' ? 'login-title' : 'register-title'}>
-          <nav className="auth-switch" data-page={page} aria-label="الدخول للموقع">
+          <nav className="auth-switch pill-glide" aria-label="الدخول للموقع">
             <a href="/login" aria-current={page === 'login' ? 'page' : undefined}>تسجيل الدخول</a>
             <a href="/register" aria-current={page === 'register' ? 'page' : undefined}>إنشاء حساب جديد</a>
           </nav>

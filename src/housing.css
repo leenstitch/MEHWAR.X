@@ -93,10 +93,6 @@ button.catalog-sort { @apply cursor-pointer; }
 .catalog-card-grid { @apply grid gap-3.5 sm:grid-cols-2 md:grid-cols-3; }
 .catalog-card-grid .listing-media { @apply [aspect-ratio:1.5]; }
 .catalog-card-grid .walk-badge { @apply text-xs; }
-.catalog-card-grid .save-button {
-  @apply size-8 [inset-block-start:7px] [inset-inline-end:7px];
-}
-.catalog-card-grid .save-button .ui-icon { @apply size-4; }
 .catalog-card-grid .listing-price { @apply text-[color:var(--link)]; }
 .catalog-card-grid .listing-actions { @apply flex-nowrap; }
 .catalog-card-grid .listing-actions .home-button { @apply min-h-9 cursor-pointer text-xs; }
@@ -130,23 +126,3 @@ button.catalog-sort { @apply cursor-pointer; }
 .catalog-loading-spinner {
   @apply size-3.5 rounded-full border-2 border-solid border-[var(--border)] border-t-[#1b76d1] motion-safe:animate-spin;
 }
-
-.catalog-skeleton {
-  @apply overflow-hidden rounded-xl border border-solid border-[var(--border)] bg-[var(--surface)];
-}
-
-.catalog-skeleton .skeleton-photo {
-  @apply aspect-[1.48] bg-[var(--panel)];
-}
-
-.skeleton-body { @apply grid gap-1.5 p-3; }
-.skeleton-tags, .skeleton-actions { @apply flex gap-1.5; }
-.skeleton-body span, .skeleton-body > div:not(.skeleton-tags,.skeleton-actions) {
-  @apply rounded-full bg-[var(--panel)];
-}
-.skeleton-tags span { @apply h-3.5 w-[22%]; }
-.skeleton-title { @apply h-4 w-3/4; }
-.skeleton-price { @apply h-5 w-1/2; }
-.skeleton-description { @apply h-3 w-2/3; }
-.skeleton-meta { @apply h-3 w-full; }
-.skeleton-actions span { @apply h-7 flex-1 rounded-lg; }

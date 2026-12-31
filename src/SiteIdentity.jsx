@@ -21,21 +21,23 @@ export function useTheme() {
   return { theme, changeTheme }
 }
 
-export function Brand() {
+export function Brand({ orbit = false }) {
   return (
     <a className="brand" href="/" aria-label="محوَر إكس، الصفحة الرئيسية">
-      <img src={logo} alt="" width="44" height="44" />
+      <span className="brand-mark">
+        <img src={logo} alt="" width="44" height="44" />
+        {orbit && <span className="brand-orbit" aria-hidden="true"><i /><i /><i /></span>}
+      </span>
       <span>محوَر إكس<small dir="ltr">MEHWAR.X</small></span>
     </a>
   )
 }
 
-export function ThemeButton({ theme, onChange, iconOnly = false }) {
+export function ThemeButton({ theme, onChange }) {
   const label = theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'
   return (
-    <button className={iconOnly ? 'theme-button nav-theme-toggle' : 'theme-button'} type="button" onClick={onChange} aria-label={iconOnly ? label : undefined} data-tooltip={iconOnly ? label : undefined}>
+    <button className="theme-button nav-theme-toggle" type="button" data-toggle onClick={onChange} aria-label={label} data-tooltip={label}>
       <UiIcon icon={theme === 'dark' ? sunIcon : moonIcon} />
-      {!iconOnly && label}
     </button>
   )
 }
