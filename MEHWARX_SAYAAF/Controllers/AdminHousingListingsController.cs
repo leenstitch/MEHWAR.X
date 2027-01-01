@@ -45,4 +45,18 @@ public class AdminHousingListingsController : ControllerBase
             isHiddenByAdmin = result.IsHiddenByAdmin
         });
     }
+    [HttpPatch("{id:int}/unhide")]
+    public async Task<IActionResult> Unhide(int id)
+    {
+        var result = await _service.UnhideAsync(id);
+
+        if (result.StatusCode == 404)
+            return NotFound(new { message = result.Message });
+
+        return Ok(new
+        {
+            housingId = result.HousingId,
+            isHiddenByAdmin = result.IsHiddenByAdmin
+        });
+    }
 }

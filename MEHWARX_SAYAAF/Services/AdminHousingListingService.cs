@@ -66,5 +66,22 @@ public class AdminHousingListingService : IAdminHousingListingService
             HousingId: listing.HousingId,
             IsHiddenByAdmin: listing.IsHiddenByAdmin);
     }
+    public async Task<AdminActionResult> UnhideAsync(int id)
+    {
+        var listing = await _repository.GetByIdAsync(id);
+
+        if (listing is null)
+            return new(404, "Housing listing not found");
+
+        if (listing.IsHiddenByAdmin)
+        {
+            listing.IsHiddenByAdmin = false;
+            await _repository.SaveChangesAsync();
+        }
+
+        return new(200, "Listing unhidden successfully.",
+            HousingId: listing.HousingId,
+            IsHiddenByAdmin: listing.IsHiddenByAdmin);
+    }
 
 }
