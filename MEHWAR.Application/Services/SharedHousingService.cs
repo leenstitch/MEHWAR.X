@@ -1,4 +1,5 @@
-﻿using MEHWAR.Application.DTOs.SharedHousing;
+﻿using MEHWAR.Application.DTOs.Common;
+using MEHWAR.Application.DTOs.SharedHousing;
 using MEHWAR.Application.Interfaces.Repositories;
 using MEHWAR.Application.Interfaces.Services;
 using MEHWAR.Core.Entities;
@@ -6,9 +7,8 @@ using MEHWAR.Core.Enums;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Text;
-using MEHWAR.Application.DTOs.Common;
 using System.Linq;
+
 namespace MEHWAR.Application.Services
 {
     public class SharedHousingService(ISharedHousingRepository repo) : ISharedHousingService
@@ -34,7 +34,7 @@ namespace MEHWAR.Application.Services
         public async Task<ServiceResult<SharedHousingDetails>> GetByIdAsync(int id, int? userId, bool isAdmin, CancellationToken ct)
         {
             var x = await repo.GetAsync(id, ct);
-            var isPublic = x is { Status: ListingStatus.Active, IsHiddenByAdmin: false};
+            var isPublic = x is { Status: ListingStatus.Active, IsHiddenByAdmin: false };
             if (x is null || (!isPublic && !isAdmin && x.StudentId != userId))
                 return ServiceResult<SharedHousingDetails>.Fail(ErrorType.NotFound, NotFoundMessage);
 
@@ -45,8 +45,7 @@ namespace MEHWAR.Application.Services
         {
             if (!await repo.IsStudentAsync(userId, ct))
                 return ServiceResult<SharedHousingDetails>.Fail(ErrorType.Forbidden, "الإعلان متاح للطلاب فقط");
-
-            if (await CheckLookupsAsync(r, ct) is { } error)
+            if (await CheckLookupsAsync(r.CityId, r.UniversityId, ct) is { } error)
                 return ServiceResult<SharedHousingDetails>.Fail(ErrorType.Validation, error);
 
             var x = new SharedHousingListing { StudentId = userId, Status = ListingStatus.Active };
@@ -62,8 +61,7 @@ namespace MEHWAR.Application.Services
             // نرجع 404 لغير المالك حتى ما نكشف وجود الإعلان
             if (x is null || x.StudentId != userId)
                 return ServiceResult<SharedHousingDetails>.Fail(ErrorType.NotFound, NotFoundMessage);
-
-            if (await CheckLookupsAsync(r, ct) is { } error)
+            if (await CheckLookupsAsync(r.CityId, r.UniversityId, ct) is { } error)
                 return ServiceResult<SharedHousingDetails>.Fail(ErrorType.Validation, error);
 
             Apply(x, r);
@@ -85,10 +83,8 @@ namespace MEHWAR.Application.Services
         {
             if (!await repo.IsStudentAsync(userId, ct))
                 return ServiceResult<SharedHousingDetails>.Fail(ErrorType.Forbidden, "الإعلان متاح للطلاب فقط");
-            if (r.CityId is { } city && !await repo.CityExistsAsync(city, ct))
-                return ServiceResult<SharedHousingDetails>.Fail(ErrorType.Validation, "المدينة غير موجودة");
-            if (r.UniversityId is { } uni && !await repo.UniversityExistsAsync(uni, r.CityId, ct))
-                return ServiceResult<SharedHousingDetails>.Fail(ErrorType.Validation, "الجامعة غير موجودة");
+            if (await CheckLookupsAsync(r.CityId, r.UniversityId, ct) is { } error)
+                return ServiceResult<SharedHousingDetails>.Fail(ErrorType.Validation, error);
 
             var x = await repo.GetDraftAsync(userId, ct);
             if (x is null)
@@ -102,7 +98,7 @@ namespace MEHWAR.Application.Services
             x.UniversityId = r.UniversityId;
             x.GeneralAddress = Clean(r.GeneralAddress);
             x.DetailedAddress = Clean(r.DetailedAddress);
-            x.MonthlyPrice = (decimal)r.MonthlyPrice;
+            x.MonthlyPrice = r.MonthlyPrice ?? 0;
             x.GenderType = r.GenderType;
             x.RoommateDescription = Clean(r.RoommateDescription);
             x.SleepsEarly = r.SleepsEarly;
@@ -126,21 +122,21 @@ namespace MEHWAR.Application.Services
 
             var full = new SharedHousingRequest
             {
-                Title = x.Title!,
+                Title = x.Title ?? "",
                 CityId = x.CityId,
                 UniversityId = x.UniversityId,
-                GeneralAddress = x.GeneralAddress!,
-                DetailedAddress = x.DetailedAddress!,
+                GeneralAddress = x.GeneralAddress ?? "",
+                DetailedAddress = x.DetailedAddress ?? "",
                 MonthlyPrice = x.MonthlyPrice,
                 GenderType = x.GenderType,
-                RoommateDescription = x.RoommateDescription!,
+                RoommateDescription = x.RoommateDescription ?? "",
                 SleepsEarly = x.SleepsEarly,
                 IsSmoker = x.IsSmoker,
                 OtherHabits = x.OtherHabits,
-                Major = x.Major!,
+                Major = x.Major ?? "",
                 StudyYear = x.StudyYear,
                 RoommatesNeeded = x.RoommatesNeeded,
-                ContactPhone = x.ContactPhone!
+                ContactPhone = x.ContactPhone ?? ""
             };
 
             var errors = new List<ValidationResult>();
@@ -149,17 +145,18 @@ namespace MEHWAR.Application.Services
                     "أكمل الحقول: " + string.Join("، ", errors.SelectMany(e => e.MemberNames).Distinct()));
 
             x.Status = ListingStatus.Active;
-            x.CreatedAt = (DateTime)(x.UpdatedAt = DateTime.UtcNow);
+            x.CreatedAt = DateTime.UtcNow;
+            x.UpdatedAt = x.CreatedAt;
             await repo.SaveAsync(ct);
             return ServiceResult<SharedHousingDetails>.Ok(ToDetails(x, userId));
         }
 
-        public Task<ServiceResult<bool>> SetOwnerHiddenAsync(int id,bool hidden,int userId,CancellationToken ct)
-     => ModifyAsync(id, x => x.Status = hidden
-             ? ListingStatus.Deactivated
-             : ListingStatus.Active,
-         x => x.StudentId == userId &&
-              (x.Status == ListingStatus.Active || x.Status == ListingStatus.Deactivated) &&!x.IsHiddenByAdmin,ct);
+        public Task<ServiceResult<bool>> SetOwnerHiddenAsync(int id, bool hidden, int userId, CancellationToken ct)
+            => ModifyAsync(id,
+                x => x.Status = hidden ? ListingStatus.Deactivated : ListingStatus.Active,
+                x => x.StudentId == userId && !x.IsHiddenByAdmin &&
+                     (x.Status == ListingStatus.Active || x.Status == ListingStatus.Deactivated),
+                ct);
 
         public Task<ServiceResult<bool>> SetHiddenAsync(int id, bool hidden, CancellationToken ct)
             => ModifyAsync(id, x => x.IsHiddenByAdmin = hidden, _ => true, ct);
@@ -180,10 +177,11 @@ namespace MEHWAR.Application.Services
             return ServiceResult<bool>.Ok(true);
         }
 
-        private async Task<string?> CheckLookupsAsync(SharedHousingRequest r, CancellationToken ct)
+        // ما بنربط الجامعة بالمدينة: ممكن الطالب يسكن بمدينة غير مدينة جامعته
+        private async Task<string?> CheckLookupsAsync(int? cityId, int? universityId, CancellationToken ct)
         {
-            if (!await repo.CityExistsAsync(r.CityId!.Value, ct)) return "المدينة غير موجودة";
-            if (!await repo.UniversityExistsAsync(r.UniversityId!.Value, r.CityId, ct)) return "الجامعة غير موجودة بهالمدينة";
+            if (cityId is { } city && !await repo.CityExistsAsync(city, ct)) return "المدينة غير موجودة";
+            if (universityId is { } uni && !await repo.UniversityExistsAsync(uni, null, ct)) return "الجامعة غير موجودة";
             return null;
         }
 
@@ -210,8 +208,9 @@ namespace MEHWAR.Application.Services
 
         private static SharedHousingSummary ToSummary(SharedHousingListing x, int? viewerId) => new(
             x.SharedHousingId, x.Title, x.CityId, x.UniversityId, x.GeneralAddress, x.MonthlyPrice,
-            x.GenderType, x.Major, x.StudyYear, x.RoommatesNeeded, x.SleepsEarly, x.IsSmoker,
-            x.Status, x.IsFeatured, x.IsHiddenByAdmin, x.StudentId == viewerId, x.CreatedAt);
+            (int?)x.GenderType, x.Major, x.StudyYear, x.RoommatesNeeded, x.SleepsEarly, x.IsSmoker,
+            x.Status switch { ListingStatus.Active => 1, ListingStatus.Deactivated => 2, _ => 0 },
+            x.IsFeatured, x.IsHiddenByAdmin, x.StudentId == viewerId, x.CreatedAt);
 
         private static SharedHousingDetails ToDetails(SharedHousingListing x, int? viewerId) => new(
             ToSummary(x, viewerId),

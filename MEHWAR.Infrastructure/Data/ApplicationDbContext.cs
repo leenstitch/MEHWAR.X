@@ -548,7 +548,7 @@ public class ApplicationDbContext
                 .HasMaxLength(2000);
 
             entity.Property(sh => sh.OtherHabits)
-                .HasMaxLength(1000);
+                .HasMaxLength(2000);
 
             entity.Property(sh => sh.Major)
                 .HasMaxLength(150);
@@ -558,7 +558,7 @@ public class ApplicationDbContext
 
             entity.Property(sh => sh.ContactPhone)
                 .HasMaxLength(30)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(sh => sh.Status)
                 .HasConversion<int>()

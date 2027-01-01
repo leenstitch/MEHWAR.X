@@ -17,12 +17,13 @@ namespace MEHWAR.Infrastructure.Repositories
         {
             var query = db.Set<SharedHousingListing>().AsNoTracking();
 
-            if (publicOnly){
-                query = query.Where(x =>x.Status == ListingStatus.Active &&!x.IsHiddenByAdmin);
-            }
-            else if (ownerId is null)
+            if (publicOnly)
             {
-                query = query.Where(x =>x.Status != ListingStatus.Draft);
+                query = query.Where(x => x.Status == ListingStatus.Active && !x.IsHiddenByAdmin);
+            }
+            else
+            {
+                query = query.Where(x => x.Status != ListingStatus.Draft);
             }
             if (ownerId is not null) query = query.Where(x => x.StudentId == ownerId);
             if (q.CityId is not null) query = query.Where(x => x.CityId == q.CityId);

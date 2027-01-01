@@ -10,10 +10,9 @@ namespace MEHWARX.Controllers
     public abstract class SharedHousingBaseController : ControllerBase
     {
         protected int? CurrentUserId =>
-     int.TryParse(User.FindFirstValue("sub"), out var id)
-         ? id
-         : null;
-
+       int.TryParse(User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+           ? id
+           : null;
         protected ActionResult Error<T>(ServiceResult<T> r) => Problem(detail: r.Message, statusCode: r.Error switch
         {
             ErrorType.NotFound => StatusCodes.Status404NotFound,
@@ -96,14 +95,14 @@ namespace MEHWARX.Controllers
             return r.Error == ErrorType.None ? Ok(r.Value) : Error(r);
         }
 
-        // value = true إخفاء، false إظهار
-        [HttpPatch("{id:int}/hidden")]
-        [Authorize(Roles = "Student")]
-        public async Task<ActionResult> SetHidden(int id, ToggleRequest request, CancellationToken ct)
-        {
-            if (CurrentUserId is not { } userId) return Unauthorized();
-            return Empty(await service.SetOwnerHiddenAsync(id, request.Value!.Value, userId, ct));
-        }
+        //// value = true إخفاء، false إظهار
+        //[HttpPatch("{id:int}/hidden")]
+        //[Authorize(Roles = "Student")]
+        //public async Task<ActionResult> SetHidden(int id, ToggleRequest request, CancellationToken ct)
+        //{
+        //    if (CurrentUserId is not { } userId) return Unauthorized();
+        //    return Empty(await service.SetOwnerHiddenAsync(id, request.Value!.Value, userId, ct));
+        //}
     }
 
     

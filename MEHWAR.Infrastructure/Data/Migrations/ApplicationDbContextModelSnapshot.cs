@@ -850,7 +850,6 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("ContactPhone")
-                        .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
@@ -890,8 +889,8 @@ namespace MEHWARX.Data.Migrations
                         .HasColumnType("decimal(10,2)");
 
                     b.Property<string>("OtherHabits")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<string>("RoommateDescription")
                         .HasMaxLength(2000)
