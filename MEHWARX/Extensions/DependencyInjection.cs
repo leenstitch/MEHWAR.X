@@ -60,6 +60,15 @@ public static class DependencyInjection
 
             client.Timeout = TimeSpan.FromSeconds(30);
         });
+                // Owner demand insights
+        services.AddMemoryCache();
+        services.AddScoped<IDemandRepository, DemandRepository>();
+        services.AddScoped<IDemandService, DemandService>();
+        services.AddHttpClient<IDemandAdvisor, GeminiDemandAdvisor>(client =>
+        {
+            client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+            client.Timeout = TimeSpan.FromSeconds(20);
+        });
         return services;
     }
 }
